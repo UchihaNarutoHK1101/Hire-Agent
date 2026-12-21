@@ -29,3 +29,14 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["hireagent", "hireagent_mcp"]
+
+# mypy runs from the repo root (CI, `make lint`), so its config lives here.
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+# Optional dependencies (`uv sync --group ml` / `cvgen`) are not installed in CI.
+[[tool.mypy.overrides]]
+module = ["transformers", "transformers.*", "torch", "torch.*", "weasyprint", "weasyprint.*"]
+ignore_missing_imports = true

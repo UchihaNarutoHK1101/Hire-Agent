@@ -126,7 +126,7 @@ def match_cv(
     return MatchResult(
         scores=scores,
         total=total,
-        recommendation=recommendation,  # type: ignore[arg-type]
+        recommendation=recommendation,
         model=model_name("reason", cfg),
         prompt_version=prompt.id,
     )
