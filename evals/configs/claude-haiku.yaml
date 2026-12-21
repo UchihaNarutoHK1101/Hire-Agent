@@ -1,0 +1,7 @@
+# E5, optional and paid: needs ANTHROPIC_API_KEY. 30 CVs x 3 repeats stays well under 1 USD.
+name: claude-haiku
+provider: anthropic
+model_parse: claude-haiku-5-5
+model_reason: claude-haiku-5-5
+experiments: [e5, e6]
+repeats: 3

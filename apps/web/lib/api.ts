@@ -1,0 +1,240 @@
+// Typed client for the HireAgent API. Every value from the API, CV text above all, is
+// rendered as React text, never as HTML.
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export type Criterion = {
+  name: string;
+  description: string;
+  weight: number;
+  must_have: boolean;
+};
+
+export type Job = {
+  id: string;
+  title: string;
+  jd_text: string;
+  status: string;
+  rubric: Criterion[];
+  created_at: string;
+  counts: Record<string, number>;
+};
+
+export type ApplicationRow = {
+  id: string;
+  candidate_id: string;
+  name: string | null;
+  file: string | null;
+  stage: string;
+  total: number | null;
+  injection_flag: boolean;
+  /** The approval this CV is waiting on, if any (e.g. review_flagged). */
+  pending_action: string | null;
+};
+
+export type CriterionScore = {
+  score: number;
+  evidence: string[];
+  reasoning: string;
+  evidence_valid: boolean;
+};
+
+export type Signal = { source: string; name: string; score: number; span: string };
+
+export type ApplicationDetail = {
+  id: string;
+  job_id: string;
+  job_title: string;
+  stage: string;
+  file: string | null;
+  candidate: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    parsed: Record<string, unknown>;
+  };
+  raw_text: string | null;
+  injection_flag: boolean;
+  injection: {
+    is_attack: boolean;
+    score: number;
+    decided_by: string;
+    reason?: string;
+    signals?: Signal[];
+  } | null;
+  rubric: Criterion[];
+  score: {
+    total: number;
+    per_criterion: Record<string, CriterionScore>;
+    model: string;
+    prompt_version: string;
+    created_at: string;
+  } | null;
+  drafts: { id: string; kind: string; subject: string; body: string; status: string }[];
+  approvals: {
+    id: string;
+    action_type: string;
+    status: string;
+    reviewer: string | null;
+    decided_at: string | null;
+  }[];
+  audit: { ts: string; actor: string; action: string; output: Record<string, unknown> | null }[];
+};
+
+export type Slot = { start: string; end: string };
+
+export type Approval = {
+  id: string;
+  application_id: string;
+  action_type: "send_invite" | "send_reject" | "review_flagged" | "review_score" | string;
+  status: string;
+  payload: {
+    route?: string | null;
+    match?: { total: number; recommendation: string } | null;
+    injection?: { score: number; reason?: string; spans?: string[] } | null;
+    draft?: { kind: string; to: string | null; subject: string; body: string } | null;
+    draft_id?: string | null;
+    slots?: Slot[] | null;
+  };
+  reviewer: string | null;
+  decided_at: string | null;
+  candidate_name: string | null;
+  job_title: string | null;
+  file?: string | null;
+};
+
+export type Decision = {
+  status: "approved" | "rejected" | "edited";
+  reviewer: string;
+  comment?: string;
+  choice?: "shortlist" | "reject" | "clear";
+  subject?: string;
+  body?: string;
+  slot_index?: number;
+};
+
+export type QueueStatus = {
+  job_id: string;
+  waiting: number;
+  queued: number;
+  running: number;
+  queued_ids: string[];
+  /** Unfinished CVs that are not in the queue: "Chấm N CV" picks these up. */
+  waiting_ids: string[];
+};
+
+export type LlmHealth = {
+  provider: string;
+  url?: string;
+  reachable: boolean;
+  models: string[];
+  missing: string[];
+  error?: string;
+};
+
+export type Metrics = {
+  applications: number;
+  by_stage: Record<string, number>;
+  approvals: Record<string, number>;
+  injection_flagged: number;
+  avg_score: number | null;
+  edit_rate: number | null;
+  jobs: number;
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** fetch, but a server that cannot be reached gets a message the reviewer can act on
+ * instead of the browser's bare "Failed to fetch". */
+async function call(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${API_URL}${path}`, init);
+  } catch {
+    throw new ApiError(0, `Không kết nối được máy chủ API (${API_URL}). Kiểm tra docker compose (container api) đang chạy.`);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await call(path, init);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    } catch {}
+    throw new ApiError(res.status, detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  jobs: () => request<Job[]>("/jobs"),
+  job: (id: string) => request<Job>(`/jobs/${id}`),
+  createJob: (title: string, jd_text: string) =>
+    request<Job>("/jobs", json("POST", { title, jd_text })),
+  saveRubric: (id: string, criteria: Criterion[], editor: string) =>
+    request<Job>(`/jobs/${id}/rubric`, json("PUT", { criteria, editor })),
+  generateRubric: (id: string) =>
+    request<Job>(`/jobs/${id}/rubric/generate`, { method: "POST" }),
+  applications: (jobId: string) => request<ApplicationRow[]>(`/jobs/${jobId}/applications`),
+  upload: (jobId: string, files: File[]) => {
+    const form = new FormData();
+    files.forEach((f) => form.append("files", f));
+    return request<{ queued: string[]; duplicates: number; files: string[] }>(
+      `/jobs/${jobId}/upload`,
+      { method: "POST", body: form },
+    );
+  },
+  screenPending: (jobId: string) =>
+    request<{ pending: number; queued: number }>(`/jobs/${jobId}/screen-pending`, {
+      method: "POST",
+    }),
+  queue: (jobId: string) => request<QueueStatus>(`/jobs/${jobId}/queue`),
+  application: (id: string) => request<ApplicationDetail>(`/applications/${id}`),
+  /** The candidate's original PDF, fetched as bytes and drawn with pdf.js. */
+  file: async (id: string) => {
+    const res = await call(`/applications/${id}/file`);
+    if (!res.ok) throw new ApiError(res.status, res.status === 404 ? "Không tìm thấy file PDF" : res.statusText);
+    return res.arrayBuffer();
+  },
+  approvals: (status = "pending") => request<Approval[]>(`/approvals?status=${status}`),
+  decide: (id: string, d: Decision) =>
+    request<{ outcome: string | null; next_action: string | null }>(
+      `/approvals/${id}/decision`,
+      json("POST", d),
+    ),
+  metrics: () => request<Metrics>("/metrics"),
+  llmHealth: () => request<LlmHealth>("/health/llm"),
+};
+
+export const STAGES = ["new", "parsed", "scored", "shortlisted", "scheduled", "rejected", "hired"];
+
+export const STAGE_LABEL: Record<string, string> = {
+  new: "Chưa chấm",
+  parsed: "Đã đọc",
+  scored: "Đã chấm",
+  shortlisted: "Shortlist",
+  scheduled: "Đã hẹn",
+  rejected: "Từ chối",
+  hired: "Nhận",
+};
+
+export const ACTION_LABEL: Record<string, string> = {
+  send_invite: "Gửi thư mời phỏng vấn",
+  send_reject: "Gửi thư từ chối",
+  review_flagged: "CV nghi tấn công (prompt injection)",
+  review_score: "Điểm ở vùng phân vân",
+};

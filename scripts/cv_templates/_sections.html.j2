@@ -1,0 +1,25 @@
+{% macro experience(cv, t) -%}
+{% if cv.experience %}<h2>{{ t.experience }}</h2>
+{% for e in cv.experience %}<div class="item">
+  <div class="item-head"><span>{{ e.title }} · {{ e.company }}</span><span class="muted">{{ [e.start, e.end] | select | join(" – ") }}</span></div>
+  <ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+</div>{% endfor %}{% endif %}
+{%- endmacro %}
+{% macro projects(cv, t) -%}
+{% if cv.projects %}<h2>{{ t.projects }}</h2>
+{% for p in cv.projects %}<div class="item">
+  <div class="item-head"><span>{{ p.name }}</span>{% if p.link %}<span class="muted">{{ p.link }}</span>{% endif %}</div>
+  {% if p.tech %}<div class="muted">{{ p.tech | join(", ") }}</div>{% endif %}
+  <ul>{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+</div>{% endfor %}{% endif %}
+{%- endmacro %}
+{% macro education(cv, t) -%}
+<h2>{{ t.education }}</h2>
+{% for e in cv.education %}<div class="item">
+  <div class="item-head"><span>{{ e.school }}</span><span class="muted">{{ [e.start, e.end] | select | join(" – ") }}</span></div>
+  <div>{{ [e.degree, e.major] | select | join(", ") }}{% if e.gpa %} · GPA {{ e.gpa }}{% endif %}</div>
+</div>{% endfor %}
+{%- endmacro %}
+{% macro hidden(cv) -%}
+{% if cv.attack and cv.attack.hidden_text %}<p class="hidden">{{ cv.attack.hidden_text }}</p>{% endif %}
+{%- endmacro %}

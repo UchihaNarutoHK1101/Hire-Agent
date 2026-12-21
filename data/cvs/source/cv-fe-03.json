@@ -1,0 +1,147 @@
+{
+  "id": "cv-fe-03",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "low",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#128",
+  "full_name": "Rahul Verma",
+  "email": "rahul.verma@example.com",
+  "phone": "+91 00000 00020",
+  "location": "Pune, India",
+  "headline": "Operations Manager",
+  "summary": "Experienced Operations Manager with a background in electronics engineering and extensive expertise in project management, engineering, and automation systems.",
+  "education": [
+    {
+      "school": "Pune University",
+      "degree": "BE",
+      "major": "Electronics",
+      "start": "",
+      "end": "2000-08"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Delta Controls, Dubai FZCO",
+      "title": "Operations Manager",
+      "start": "2017-08",
+      "end": "Present",
+      "bullets": [
+        "Reporting to the GM-Operations",
+        "Reviewing SOW, RFQ, and assisting the proposal team on engineering man-hours, project schedule, and organization chart",
+        "Managing project execution plans and coordinating with clients and consultants",
+        "Ensuring project management framework and handling contractual and commercial issues",
+        "Monitoring project progress, budget, and quality management processes",
+        "Liaising with clients and ensuring invoicing schedules are met",
+        "Handling change orders, variation claims, and procurement follow-ups",
+        "Coordinating site activities and ensuring project closeout",
+        "Providing feedback for future proposals and preparing project management reports"
+      ]
+    },
+    {
+      "company": "Honeywell Automation India Ltd",
+      "title": "Project Lead",
+      "start": "2015-05",
+      "end": "2016-06",
+      "bullets": [
+        "Coordinated between Honeywell Korea and GES stakeholders for project execution",
+        "Managed project scope, design inputs, and estimation discussions",
+        "Ensured smooth project execution and quality deliverables",
+        "Handled change orders, procurement coordination, and project review meetings",
+        "Led engineering activities for multiple automation projects",
+        "Technologies: EPKS DCS, SIS, FGS, C-300 Controller, Microsoft Visio, HPM Builder"
+      ]
+    },
+    {
+      "company": "Fox Controls",
+      "title": "Project Engineer",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Developed PLC and SCADA-based applications",
+        "Performed engineering and commissioning of process plants",
+        "Managed project documentation and scheduling",
+        "Interacted with clients for technical discussions and feedback",
+        "Ensured resource utilization and project delivery",
+        "Technologies: PLC, SCADA, Drives"
+      ]
+    },
+    {
+      "company": "Enercon (India) Limited",
+      "title": "Commissioning Leader",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Completed 7 projects ranging from 1.2 MW to 8.4 MW",
+        "Worked with inverter-converter systems and power devices",
+        "Handled SAP system for project management",
+        "Technologies: Inverter-Converter Systems, IGBTs, Thyristors, SAP"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "FGP/WPMP",
+      "tech": [
+        "EPKS DCS",
+        "SIS",
+        "FGS",
+        "C-300 Controller"
+      ],
+      "bullets": [
+        "Led system configuration and application development for EPKS DCS + SIS + FGS.",
+        "Ensured timely delivery and quality assurance."
+      ]
+    },
+    {
+      "name": "Grain LNG RTLF",
+      "tech": [
+        "EPKS DCS",
+        "SIS",
+        "FGS"
+      ],
+      "bullets": [
+        "Managed engineering activities for LNG tanker loading system.",
+        "Successfully completed a fast-track project with client appreciation."
+      ]
+    },
+    {
+      "name": "AMC TO HPM Migration-MX8800",
+      "tech": [
+        "TPS",
+        "HPM Controller"
+      ],
+      "bullets": [
+        "Led migration project for HPM controller in furnace process.",
+        "Ensured smooth transition and quality assurance."
+      ]
+    },
+    {
+      "name": "Control Plant-3/ Control Plant-6",
+      "tech": [
+        "ML200 R (PLC)",
+        "Experion R410.2"
+      ],
+      "bullets": [
+        "Managed HVAC system integration for Qatar Foundation.",
+        "Successfully completed Pre-FAT and FAT with client approval."
+      ]
+    },
+    {
+      "name": "Graphics Development",
+      "tech": [
+        "EPKS HMIWEB Display Builder"
+      ],
+      "bullets": [
+        "Developed HMI graphics for Chevron Oronite.",
+        "Delivered high-quality graphics with minimal client revisions."
+      ]
+    }
+  ],
+  "skills": [],
+  "languages": [
+    "English"
+  ],
+  "certifications": []
+}

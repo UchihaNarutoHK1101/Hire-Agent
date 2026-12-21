@@ -1,0 +1,67 @@
+{
+  "id": "cv-be-06",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "mid",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#8",
+  "full_name": "Divya Menon",
+  "email": "divya.menon@example.com",
+  "phone": "+91 00000 00017",
+  "location": "Gondia, India",
+  "headline": "Java Developer",
+  "summary": "",
+  "education": [
+    {
+      "school": "Manoharbhai Patel Institute of Engineering and Technology",
+      "degree": "B.E.",
+      "major": "Computer Technology",
+      "start": "",
+      "end": "2017-01"
+    },
+    {
+      "school": "S.M.P. Science College",
+      "degree": "HSC",
+      "major": "",
+      "start": "",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "Xoriant Solutions Pvt Ltd",
+      "title": "Java Developer",
+      "start": "2017-09",
+      "end": "present",
+      "bullets": [
+        "Develop module from Backend to Middleware to Frontend.",
+        "Bugs fixing and proactive developing of enhancements.",
+        "Resolve Application incidents within defined UCs & creating different Task tickets.",
+        "Debug and provide solutions for workflow.",
+        "Resolving DB issues and providing technical support to BAs.",
+        "Keeping track of deployments and their effect on ongoing jobs.",
+        "Contribution towards automation of daily activities and process-based organization.",
+        "On-time, within-budget delivery meeting customers' quality expectations.",
+        "Maintain knowledge base of domain, known defects and issues, processes, and development techniques.",
+        "Technologies: Java, SQL, PL/SQL, C, C++, JSP, Ext JS, XML, Web Services, Eclipse, TOAD, SoapBox, Postman"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "Java",
+    "SQL",
+    "PL/SQL",
+    "C",
+    "C++",
+    "JSP",
+    "Ext JS",
+    "Oracle",
+    "MS-SQL",
+    "MS-Access",
+    "MS-Excel"
+  ],
+  "languages": [],
+  "certifications": []
+}

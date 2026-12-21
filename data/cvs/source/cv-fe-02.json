@@ -1,0 +1,70 @@
+{
+  "id": "cv-fe-02",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "high",
+  "template": "two_column",
+  "lang": "en",
+  "full_name": "Pham Quoc Viet",
+  "gender": "male",
+  "birth_year": 2001,
+  "email": "quocviet.pham@example.com",
+  "phone": "0947 225 806",
+  "location": "Ho Chi Minh City",
+  "headline": "React developer building data-heavy dashboards",
+  "summary": "React developer with 2 years at a logistics company building internal dashboards with charts and real-time tables. Strong TypeScript, Redux Toolkit and REST integration; uses Next.js for the customer portal.",
+  "education": [
+    {
+      "school": "Ho Chi Minh City University of Technology – VNU-HCM",
+      "degree": "Engineer",
+      "major": "Computer Engineering",
+      "start": "09/2018",
+      "end": "06/2023",
+      "gpa": "3.20/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "FastShip Logistics",
+      "title": "Frontend Developer",
+      "start": "07/2023",
+      "end": "Present",
+      "bullets": [
+        "Built a shipment tracking dashboard (React, TypeScript, Redux Toolkit, Recharts) used by 400 operators.",
+        "Developed the customer portal on Next.js with server components; Lighthouse performance score 94.",
+        "Added Playwright end-to-end tests for checkout and tracking flows in CI."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Open-source contribution",
+      "tech": [
+        "React",
+        "TypeScript"
+      ],
+      "bullets": [
+        "Fixed 3 accessibility bugs in a popular React date-picker library."
+      ]
+    }
+  ],
+  "skills": [
+    "React",
+    "Next.js",
+    "TypeScript",
+    "JavaScript",
+    "Redux Toolkit",
+    "React Query",
+    "Recharts",
+    "Material UI",
+    "HTML",
+    "CSS",
+    "Playwright",
+    "Git",
+    "REST API"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (IELTS 6.5)"
+  ],
+  "source": "synthetic"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "cv-ai-01",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "mid",
+  "template": "one_column",
+  "lang": "en",
+  "full_name": "Le Quang Huy",
+  "gender": "male",
+  "birth_year": 2004,
+  "email": "huy.lequang@example.com",
+  "phone": "0905 223 441",
+  "location": "Da Nang",
+  "headline": "Third-year IT student interested in machine learning",
+  "summary": "Third-year IT student with a solid Python base and two classic machine learning projects. Has used the OpenAI API in a hackathon but has not built a RAG system yet. Comfortable with Git; limited Linux experience.",
+  "education": [
+    {
+      "school": "University of Science and Technology – The University of Danang",
+      "degree": "Bachelor",
+      "major": "Information Technology",
+      "start": "09/2023",
+      "end": "06/2027",
+      "gpa": "3.10/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Danang IT Student Club",
+      "title": "Technical Team Member",
+      "start": "10/2024",
+      "end": "Present",
+      "bullets": [
+        "Organized 3 Python workshops for 40+ first-year students.",
+        "Maintained the club website (Django) with two other members."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "House price prediction",
+      "tech": [
+        "Python",
+        "scikit-learn",
+        "pandas"
+      ],
+      "bullets": [
+        "Trained gradient boosting on 20k listings, RMSE improved 18% over linear baseline."
+      ]
+    },
+    {
+      "name": "Hackathon: study buddy chatbot",
+      "tech": [
+        "OpenAI API",
+        "Streamlit"
+      ],
+      "bullets": [
+        "Chatbot answering questions from lecture slides by pasting slide text into the prompt; top 10 of 45 teams."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Django",
+    "Git",
+    "OpenAI API",
+    "Streamlit",
+    "SQL basics"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (intermediate, reading technical docs)"
+  ],
+  "source": "synthetic"
+}

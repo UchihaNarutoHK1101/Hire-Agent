@@ -1,0 +1,68 @@
+{
+  "id": "cv-ops-01",
+  "jd_id": "devops-engineer-junior",
+  "target_fit": "mid",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#187",
+  "full_name": "Siddharth Jain",
+  "email": "siddharth.jain@example.com",
+  "phone": "+91 00000 00022",
+  "location": "Mumbai, India",
+  "headline": "Network Security Engineer",
+  "summary": "Communication Skills, Interpersonal Skills, Learning Skills, Problem Solving Skills",
+  "education": [
+    {
+      "school": "Akbar Peerbhoy College of Comm & Eco. (University of Mumbai)",
+      "degree": "Bachelor of Science",
+      "major": "Information Technology",
+      "start": "2012-07",
+      "end": "2015-04"
+    },
+    {
+      "school": "Janta Inter College Jaunpur",
+      "degree": "",
+      "major": "",
+      "start": "2008-06",
+      "end": "2010-04"
+    },
+    {
+      "school": "Inter College Jaunpur",
+      "degree": "",
+      "major": "",
+      "start": "2006-05",
+      "end": "2008-04"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Karvy Innotech LTD.",
+      "title": "Network Security Engineer",
+      "start": "24 months",
+      "end": "",
+      "bullets": [
+        "Managing network of Mahindra & Mahindra Financial services limited, both internal and at PAN India level",
+        "Installation, setup / configuration, troubleshooting, Tuning, diagnostics and maintenance of IT security related Equipment",
+        "Maintaining all network devices such as Routers, Switches, Firewall, Wi-Fi Devices",
+        "Troubleshoot performance and availability issues on security devices such as firewalls, UTM, Content Filtering solutions and Handling daily calls related to network and network security",
+        "Manage and administer the VPN connectivity with organization's clients",
+        "Implement Policy Changes, Configure URL filtering & security policies on UTM appliances",
+        "Monitor alerts received from the monitoring systems and take appropriate action based on the defined processes",
+        "Follow the SLA’s and procedures already defined for security device management",
+        "Co-ordinating with ISPs like TATA, Airtel, Reliance, Vodafone, Sify, Tikona & HCL Comnet for all WAN related issues",
+        "Configuration and Troubleshooting of Site to Site (IPSEC) VPN between HO and Remote Branches",
+        "Maintaining inventory on monthly basis of all network devices",
+        "LAN Connectivity issues, Crimping, Rack Mounting",
+        "Reporting to CISO of Mahindra Finance for all network related queries and solutions",
+        "Technologies: Network Security, Network Administration, Firewall and VPN Configuration, Routing and Switching"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [],
+  "languages": [
+    "English"
+  ],
+  "certifications": []
+}

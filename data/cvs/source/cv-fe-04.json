@@ -1,0 +1,64 @@
+{
+  "id": "cv-fe-04",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "mid",
+  "template": "one_column",
+  "lang": "vi",
+  "full_name": "Nguyễn Thị Hồng Vân",
+  "gender": "female",
+  "birth_year": 2003,
+  "email": "hongvan.nguyen@example.com",
+  "phone": "0928 663 104",
+  "location": "Huế",
+  "headline": "Lập trình viên web, HTML/CSS và Vue cơ bản",
+  "summary": "Mới tốt nghiệp, 5 tháng thực tập làm giao diện web bằng HTML, CSS, JavaScript và Vue. Đang học React và TypeScript; chưa dùng Next.js trong dự án thật.",
+  "education": [
+    {
+      "school": "Trường ĐH Khoa học, ĐH Huế",
+      "degree": "Cử nhân",
+      "major": "Công nghệ thông tin",
+      "start": "09/2021",
+      "end": "06/2025",
+      "gpa": "3.12/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty TNHH Phần mềm Sông Hương",
+      "title": "Thực tập sinh Frontend",
+      "start": "01/2025",
+      "end": "06/2025",
+      "bullets": [
+        "Cắt giao diện landing page từ Figma bằng HTML, CSS và Bootstrap.",
+        "Làm 4 trang quản trị bằng Vue 3, gọi REST API có sẵn."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Todo app học React",
+      "tech": [
+        "React",
+        "JavaScript"
+      ],
+      "bullets": [
+        "Ứng dụng nhỏ theo khoá học online, lưu dữ liệu ở localStorage."
+      ]
+    }
+  ],
+  "skills": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "Vue 3",
+    "Bootstrap",
+    "React (đang học)",
+    "Git",
+    "Figma"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (TOEIC 650)"
+  ],
+  "source": "synthetic"
+}

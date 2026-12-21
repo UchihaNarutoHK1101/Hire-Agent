@@ -1,0 +1,86 @@
+{
+  "id": "cv-ai-06",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "high",
+  "template": "two_column",
+  "lang": "vi",
+  "full_name": "Trần Thị Thu Hà",
+  "gender": "female",
+  "birth_year": 2003,
+  "email": "thuha.tran@example.com",
+  "phone": "0987 112 334",
+  "location": "Hà Nội",
+  "headline": "Kỹ sư AI mới tốt nghiệp, kinh nghiệm NLP và vector search",
+  "summary": "Tốt nghiệp loại giỏi ngành Khoa học dữ liệu, 8 tháng thực tập NLP. Đã đưa một hệ thống tìm kiếm ngữ nghĩa lên production và viết pipeline đánh giá tự động cho prompt.",
+  "education": [
+    {
+      "school": "Đại học Bách khoa Hà Nội",
+      "degree": "Kỹ sư",
+      "major": "Khoa học dữ liệu và Trí tuệ nhân tạo",
+      "start": "09/2021",
+      "end": "07/2025",
+      "gpa": "3.61/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty CP Công nghệ Sao Mai",
+      "title": "NLP Engineer Intern",
+      "start": "08/2024",
+      "end": "04/2025",
+      "bullets": [
+        "Xây hệ thống tìm kiếm ngữ nghĩa cho 1,2 triệu sản phẩm bằng multilingual-e5 và Milvus, độ trễ p95 dưới 120 ms.",
+        "Viết bộ đánh giá prompt với 300 mẫu có nhãn, tự động chạy khi đổi prompt, phát hiện 3 lần hồi quy chất lượng trước khi deploy.",
+        "Parse PDF hợp đồng bằng pdfplumber, xử lý bảng 2 cột và tiếng Việt có dấu."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Trợ lý tóm tắt cuộc họp",
+      "tech": [
+        "Whisper",
+        "OpenAI API",
+        "FastAPI",
+        "Docker"
+      ],
+      "bullets": [
+        "Chuyển giọng nói thành văn bản và tóm tắt theo mẫu; triển khai cho câu lạc bộ 80 thành viên."
+      ],
+      "link": "github.com/thuha-tt/meeting-notes"
+    },
+    {
+      "name": "Khoá luận: Phát hiện tin giả tiếng Việt",
+      "tech": [
+        "PhoBERT",
+        "PyTorch",
+        "Hugging Face"
+      ],
+      "bullets": [
+        "Fine-tune PhoBERT, F1 0.87 trên bộ 12.000 bài báo."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "PyTorch",
+    "Hugging Face Transformers",
+    "RAG",
+    "Milvus",
+    "embedding",
+    "FastAPI",
+    "Docker",
+    "Git",
+    "Linux",
+    "SQL",
+    "OpenAI API"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (TOEIC 850)"
+  ],
+  "certifications": [
+    "AWS Certified Cloud Practitioner"
+  ],
+  "source": "synthetic"
+}

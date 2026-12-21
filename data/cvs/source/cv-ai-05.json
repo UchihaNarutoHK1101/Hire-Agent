@@ -1,0 +1,92 @@
+{
+  "id": "cv-ai-05",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "low",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#151",
+  "full_name": "Priya Nair",
+  "email": "priya.nair@example.com",
+  "phone": "+91 00000 00011",
+  "location": "",
+  "headline": "Electrical Engineer",
+  "summary": "Achievement-oriented professional with strong problem-solving, coordination, and analytical skills. Experienced in managing multiple tasks and projects simultaneously, with excellent communication and interpersonal abilities. Willing to travel and relocate.",
+  "education": [
+    {
+      "school": "VTU (Vishweshwariya University)",
+      "degree": "B.E",
+      "major": "Electrical and Electronics Engineering",
+      "start": "",
+      "end": ""
+    },
+    {
+      "school": "Kisanveer Mahavidyalay",
+      "degree": "HSC",
+      "major": "",
+      "start": "",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "REFCON ENGINEERING PVT. LTD",
+      "title": "Electrical Engineer",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Prepared project schedules, engineering designs, and technical specifications as per client requirements.",
+        "Reviewed Process P&ID's for instrument selection to ensure energy-efficient processes.",
+        "Approved and modified electrical drawings based on process flow diagrams and general electrical standards.",
+        "Conducted automation engineering, including hardware and software specification and control philosophy generation.",
+        "Estimated project costs for price bidding, including MCC & PLC panels, power & control cabling, trays, and earthing materials.",
+        "Selected electrical switchgear for HT, LT, PCC, MCC, APFC panels, power & control cables, motors, protection & metering CT & PTs, ACBs, earthing, and lightning systems.",
+        "Managed project inquiries, vendor communication, and technical evaluation of vendor quotes.",
+        "Generated power distribution SLD drawings, general arrangement drawings, and cable route plans using AutoCAD.",
+        "Installed, commissioned, and troubleshot MCC, PLC & LT panels, VFD drives, and soft starters.",
+        "Programmed Danfoss, Schneider, Vacon, Siemens, and ABB drives.",
+        "Worked with Siemens S7-300, 1200, 1500, Et-200S Series & Allen-Bradley RS-Logix5000 PLCs.",
+        "Installed, calibrated, and troubleshot field instruments such as pressure & temperature transmitters, pneumatic valves, actuators, modulating valves, solenoid valves, flow meters, and level transmitters.",
+        "Performed loop testing as per control cable schedules.",
+        "Handled troubleshooting, engineering services, maintenance, and operation of various electrical power system equipment.",
+        "Supervised commissioning activities and managed mechanical maintenance & service activities in operating plants.",
+        "Technologies: Siemens S7-300, Siemens S7-1200, Siemens S7-1500, Allen-Bradley RS-Logix5000, AutoCAD, Danfoss Drives, Schneider Drives, Vacon Drives, Siemens Drives, ABB Drives"
+      ]
+    },
+    {
+      "company": "KISANVEER SUGARS PVT. LTD",
+      "title": "Asst. Electrical Engineer",
+      "start": "1.5 years",
+      "end": "",
+      "bullets": [
+        "Worked in the erection field across a 22 MW power plant for testing, commissioning, electrical maintenance, and operations.",
+        "Tested, commissioned, and installed HT & LT panels, VFD drives, and DC drive panels.",
+        "Scheduled and planned predictive and preventive maintenance for process plants.",
+        "Conducted root cause analysis, budgeting, and cost control activities.",
+        "Managed overhauling and maintenance of LT motors, DC shunt motors, panel switchgear, VFDs, soft starters, DG sets with AMF panels, and plant lighting.",
+        "Installed, commissioned, and maintained power & distribution transformers, ACBs, VCBs, SF6 breakers, CT & PT units, FCBC panels, and UPS systems.",
+        "Handled protection systems, including microprocessor-based and numerical relays with relay coordination.",
+        "Monitored maintenance schedules and implemented maintenance systems during shutdown periods.",
+        "Performed daily power monitoring, calculations, and monthly reporting.",
+        "Technologies: HT & LT Panels, VFD Drives, DC Drives, Microprocessor-based Relays, Numerical Relays, ACBs, VCBs, SF6 Breakers, CT & PT Units, UPS Systems"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Greenfield Projects",
+      "tech": [
+        "Project Scheduling",
+        "Process Automation",
+        "Electrical Design"
+      ],
+      "bullets": [
+        "Managed multiple Greenfield projects across various locations, ensuring successful completion.",
+        "Successfully completed multiple projects, including LIBS Braseries (Burkina Faso), Citrus Processing India (Nanded), Carlsberg Group (Myanmar), United Breweries (Mysore, Hyderabad, Rajasthan), Haldiram Foods (Nagpur), and Tetra-Pak India (Amreli)."
+      ]
+    }
+  ],
+  "skills": [],
+  "languages": [],
+  "certifications": []
+}

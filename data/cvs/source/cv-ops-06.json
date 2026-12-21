@@ -1,0 +1,77 @@
+{
+  "id": "cv-ops-06",
+  "jd_id": "devops-engineer-junior",
+  "target_fit": "mid",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#49",
+  "full_name": "Shruti Bhat",
+  "email": "shruti.bhat@example.com",
+  "phone": "+91 00000 00027",
+  "location": "Pune, India",
+  "headline": "DevOps Engineer",
+  "summary": "DevOps Engineer with software proficiency in various languages and tools. Experienced in project roles such as Programmer and Mechanism designer.",
+  "education": [
+    {
+      "school": "Savitribai Phule Pune University",
+      "degree": "B.E.",
+      "major": "",
+      "start": "",
+      "end": "2016-05"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Parkar Consulting and Labs",
+      "title": "DevOps Engineer",
+      "start": "",
+      "end": "Present",
+      "bullets": [
+        "Working on the DevOps team",
+        "Hands on AWS and Python",
+        "Technologies: AWS, Python"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "FPGA Implementation of AES Algorithm",
+      "tech": [],
+      "bullets": [
+        "AES is Advanced Encryption Standard which is used in cryptography by which we can protect our data. It encrypted by a Secret Key."
+      ]
+    },
+    {
+      "name": "Sorting Robot",
+      "tech": [],
+      "bullets": [
+        "The TCS 230 sensor sorts the RGB color balls according to their color."
+      ]
+    },
+    {
+      "name": "RFID Based Student Attendance System Using GSM",
+      "tech": [],
+      "bullets": [
+        "In this student show RFID card of his own and then message send via GSM to their parent that his ward is present."
+      ]
+    }
+  ],
+  "skills": [
+    "C",
+    "SQL",
+    "PL/SQL",
+    "JAVA",
+    "JAVAEE",
+    "Javascript",
+    "HTML",
+    "CSS",
+    "jquery",
+    "mysql",
+    "Spring",
+    "Hibernate",
+    "Python"
+  ],
+  "languages": [],
+  "certifications": []
+}

@@ -1,0 +1,8 @@
+# E5: smaller local model (ollama pull qwen3.5:4b). Thinking off: on CPU it is very slow.
+name: local-qwen4b
+provider: ollama
+model_parse: qwen3.5:4b
+model_reason: qwen3.5:4b
+ollama_reason_thinking: false
+experiments: [e5, e6]
+repeats: 3

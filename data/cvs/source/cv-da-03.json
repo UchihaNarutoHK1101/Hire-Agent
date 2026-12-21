@@ -1,0 +1,63 @@
+{
+  "id": "cv-da-03",
+  "jd_id": "data-analyst",
+  "target_fit": "mid",
+  "template": "two_column",
+  "lang": "en",
+  "full_name": "Vu Duc Thang",
+  "gender": "male",
+  "birth_year": 2001,
+  "email": "ducthang.vu@example.com",
+  "phone": "0985 610 447",
+  "location": "Ho Chi Minh City",
+  "headline": "Junior Python developer interested in data",
+  "summary": "Junior Python developer with a year of scripting and web scraping work. Good at Python and pandas, decent SQL; no BI tool experience and limited statistics background.",
+  "education": [
+    {
+      "school": "Ton Duc Thang University",
+      "degree": "Bachelor",
+      "major": "Computer Science",
+      "start": "09/2019",
+      "end": "06/2023"
+    }
+  ],
+  "experience": [
+    {
+      "company": "DataCrawl Vietnam",
+      "title": "Python Developer",
+      "start": "08/2023",
+      "end": "Present",
+      "bullets": [
+        "Write Scrapy crawlers collecting 500k product listings a day into PostgreSQL.",
+        "Clean and deduplicate data with pandas; write SQL checks for missing fields."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Real-estate price explorer",
+      "tech": [
+        "Python",
+        "pandas",
+        "matplotlib"
+      ],
+      "bullets": [
+        "Scraped 30k listings and plotted price per m² by district."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "pandas",
+    "SQL",
+    "PostgreSQL",
+    "Scrapy",
+    "matplotlib",
+    "Git"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (intermediate)"
+  ],
+  "source": "synthetic"
+}

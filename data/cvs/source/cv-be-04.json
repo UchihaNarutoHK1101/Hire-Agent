@@ -1,0 +1,71 @@
+{
+  "id": "cv-be-04",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "mid",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#13",
+  "full_name": "Ananya Rao",
+  "email": "ananya.rao@example.com",
+  "phone": "+91 00000 00015",
+  "location": "Mumbai, India",
+  "headline": "Python Developer/analyst",
+  "summary": "Python Developer/analyst",
+  "education": [
+    {
+      "school": "University of Mumbai",
+      "degree": "B.E.",
+      "major": "Electronics",
+      "start": "",
+      "end": "2014-01"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Ace The Power of 5",
+      "title": "Python Developer/analyst",
+      "start": "12 months",
+      "end": "",
+      "bullets": [
+        "Understanding the functional requirements of the application given by the client",
+        "Participated in walkthroughs of business requirements, functional requirements and technical design to ensure their testability",
+        "Responsible for Software Configuration Management of project deliverables",
+        "Technologies: Python, C, C++, Java, MySQL, Django, HTML"
+      ]
+    },
+    {
+      "company": "Kranti Dynamics",
+      "title": "Python Developer/analyst",
+      "start": "12 months",
+      "end": "",
+      "bullets": [
+        "Programming",
+        "Scripting",
+        "Developer",
+        "Web Scrapping",
+        "Technologies: Python, C, C++, Java, MySQL, Django, HTML"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Fruit Sorting and Disease Detection",
+      "tech": [],
+      "bullets": []
+    }
+  ],
+  "skills": [
+    "Python",
+    "C",
+    "C++",
+    "Java",
+    "HTML",
+    "Django",
+    "MySQL"
+  ],
+  "languages": [
+    "English"
+  ],
+  "certifications": []
+}

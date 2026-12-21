@@ -1,0 +1,27 @@
+# Architecture
+
+Sơ đồ graph và bảng thành phần: [README, mục Kiến trúc](../README.md#kiến-trúc).
+
+## Graph sàng lọc (`apps/api/hireagent/graph/build.py`)
+Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), thread id lưu ở `applications.thread_id`.
+
+| Node | Việc | LLM |
+|---|---|---|
+| `extract` | Trích văn bản PDF theo cột, tách riêng chữ ẩn (trắng, cỡ rất nhỏ) | không |
+| `guard` | Regex + classifier (tuỳ chọn) + LLM judge cho vùng nghi ngờ. Gắn cờ thì sang `prepare_approval` | chỉ judge |
+| `parse` | CV → `ParsedCV` (Pydantic). CV dạng ảnh: OCR bằng vision | parse |
+| `anonymize` | Thay tên, email, sđt, trường, năm sinh, giới tính trong văn bản | không |
+| `match` | Điểm 0–5 mỗi tiêu chí + trích dẫn; tổng có trọng số; shortlist / reject / review | reason |
+| `scheduler` | Đề xuất khung giờ trống (MCP `calendar.find_slots`), chưa đặt lịch | không |
+| `writer_invite`, `writer_reject` | Soạn email | reason |
+| `prepare_approval`, `approval` | Tạo approval, `interrupt` chờ người duyệt | không |
+| `apply_decision` | Chuyển lựa chọn của người duyệt thành bước tiếp theo | không |
+| `dispatch` | Tạo lịch + gửi email qua MCP (MCP kiểm tra approval lần nữa) | không |
+
+Ngưỡng: shortlist khi tổng ≥ 3,5 và không tiêu chí bắt buộc nào dưới 2; reject khi tổng < 2, hoặc có tiêu chí bắt buộc dưới 2 và tổng < 3,5; còn lại vào hàng chờ duyệt.
+
+## Tiến trình
+- `api` (FastAPI): REST cho dashboard. Quyết định của người duyệt chạy tiếp graph ngay trong request (`resume_run`).
+- `worker` (ARQ): chấm CV mới tải lên và CV chưa chấm xong. Với Ollama chạy 1 job một lúc.
+- `mcp-server` (FastMCP, HTTP + bearer token): `ats.*`, `calendar.*`, `gmail.*`; backend `mock` hoặc `google` (Gmail chỉ draft).
+- `web` (Next.js): gọi API trực tiếp từ trình duyệt.

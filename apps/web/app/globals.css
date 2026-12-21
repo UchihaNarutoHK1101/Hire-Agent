@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* HireAgent design tokens. Neutrals are slate; brand is indigo. Status colours follow the
+   data-viz status palette (good / warning / critical) and always come with a text label. */
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme {
+  --color-canvas: #f5f6f8;
+  --color-line: #e4e7ec;
+  --color-ink: #161a21;
+  --color-ink-2: #4b5363;
+  --color-ink-3: #8a919e;
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-critical: #dc3c3d;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: #c7d2fe;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-toast-in {
+  animation: toast-in 180ms ease-out;
+}

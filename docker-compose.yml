@@ -1,0 +1,113 @@
+# HireAgent — `make up`
+# Services: postgres (pgvector), redis, api, worker, mcp-server, web. Each has a healthcheck.
+x-python-env: &python-env
+  env_file: .env
+  environment:
+    # Inside compose, services reach each other by name (overrides localhost defaults).
+    DATABASE_URL: postgresql+psycopg://hireagent:hireagent@postgres:5432/hireagent
+    REDIS_URL: redis://redis:6379/0
+    MCP_SERVER_URL: http://mcp-server:8100/mcp
+    OLLAMA_BASE_URL: http://host.docker.internal:11434
+    CV_DIR: /app/data/cvs/pdf
+    UPLOAD_DIR: /app/uploads
+    CORS_ORIGINS: http://localhost:3000
+    MCP_PUBLIC_URL: http://mcp-server:8100
+  # Linux Docker needs this for host.docker.internal (Ollama on the host).
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: hireagent
+      POSTGRES_PASSWORD: hireagent
+      POSTGRES_DB: hireagent
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hireagent -d hireagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: apply Alembic migrations before api/worker start.
+  migrate:
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    <<: *python-env
+    command: alembic upgrade head
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    <<: *python-env
+    command: uvicorn hireagent.main:app --host 0.0.0.0 --port 8000 --reload
+    ports: ["8000:8000"]
+    volumes: ["./apps/api/hireagent:/app/apps/api/hireagent", "./data:/app/data:ro", "uploads:/app/uploads"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    <<: *python-env
+    command: arq hireagent.worker.WorkerSettings
+    volumes: ["./apps/api/hireagent:/app/apps/api/hireagent", "./data:/app/data:ro", "uploads:/app/uploads"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      mcp-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "arq", "--check", "hireagent.worker.WorkerSettings"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mcp-server:
+    build: {context: ., dockerfile: apps/mcp-server/Dockerfile}
+    <<: *python-env
+    ports: ["8100:8100"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  pgdata:
+  uploads:

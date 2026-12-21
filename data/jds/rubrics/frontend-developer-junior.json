@@ -1,0 +1,49 @@
+{
+  "jd_id": "frontend-developer-junior",
+  "model": "qwen3.5:9b",
+  "prompt_version": "rubric.v1",
+  "criteria": [
+    {
+      "name": "Kinh nghiệm sử dụng React",
+      "description": "CV ghi nhận thời gian làm việc, thực tập hoặc dự án cá nhân đã sử dụng React trong ít nhất 1 năm và sản phẩm chạy được.",
+      "weight": 0.2,
+      "must_have": true
+    },
+    {
+      "name": "Sử dụng Next.js và TypeScript",
+      "description": "CV thể hiện kinh nghiệm phát triển ứng dụng sử dụng Next.js (hoặc framework React tương tự) kết hợp với TypeScript.",
+      "weight": 0.2,
+      "must_have": true
+    },
+    {
+      "name": "Tích hợp API và Quản lý trạng thái",
+      "description": "CV chứng minh khả năng kết nối REST API, quản lý trạng thái và cache dữ liệu client bằng thư viện như TanStack Query, Redux Toolkit hoặc Zustand.",
+      "weight": 0.2,
+      "must_have": true
+    },
+    {
+      "name": "Quy trình làm việc với Git",
+      "description": "CV thể hiện kiến thức sử dụng Git và tuân thủ quy trình pull request trong quản lý mã nguồn qua các dự án.",
+      "weight": 0.2,
+      "must_have": true
+    },
+    {
+      "name": "Sử dụng thư viện UI/Styling",
+      "description": "CV đề cập đến việc sử dụng Tailwind CSS, shadcn/ui hoặc Material UI để xây dựng giao diện người dùng.",
+      "weight": 0.08,
+      "must_have": false
+    },
+    {
+      "name": "Viết test và Tối ưu hiệu năng",
+      "description": "CV có bằng chứng về viết test frontend (Vitest, Jest, Testing Library) hoặc kinh nghiệm tối ưu Core Web Vitals/Responsive design/Accessibility.",
+      "weight": 0.04,
+      "must_have": false
+    },
+    {
+      "name": "Kỹ năng Tiếng Anh giao tiếp",
+      "description": "CV ghi nhận trình độ Tiếng Anh từ B1 trở lên qua bằng cấp chứng chỉ hoặc công việc với đối tác quốc tế (nếu có trong mô tả kỹ năng).",
+      "weight": 0.08,
+      "must_have": false
+    }
+  ]
+}

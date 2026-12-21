@@ -1,0 +1,81 @@
+{
+  "id": "cv-ai-04",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "mid",
+  "template": "two_column",
+  "lang": "en",
+  "full_name": "Pham Ngoc Anh",
+  "gender": "female",
+  "birth_year": 2003,
+  "email": "ngocanh.pham@example.com",
+  "phone": "0938 765 120",
+  "location": "Ho Chi Minh City",
+  "headline": "Backend intern moving into AI engineering",
+  "summary": "Final-year student with 6 months as a backend intern building REST APIs in FastAPI. Recently started learning LLMs: finished an online course on embeddings and built a small demo, but no production AI work yet. Strong with Docker and Linux.",
+  "education": [
+    {
+      "school": "University of Information Technology – VNU-HCM",
+      "degree": "Bachelor",
+      "major": "Software Engineering",
+      "start": "09/2022",
+      "end": "06/2026",
+      "gpa": "3.25/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Brightcode Solutions",
+      "title": "Backend Developer Intern",
+      "start": "01/2025",
+      "end": "07/2025",
+      "bullets": [
+        "Built 15 REST endpoints in FastAPI for an inventory system; wrote pytest tests with 80% coverage.",
+        "Containerized 3 services with Docker Compose and set up log rotation on the staging Linux server.",
+        "Fixed slow PostgreSQL querys by adding indexes, cutting page load from 2.1 s to 0.6 s."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Docs Q&A demo",
+      "tech": [
+        "LangChain",
+        "Chroma",
+        "OpenAI API"
+      ],
+      "bullets": [
+        "Followed a tutorial to answer questions over 10 PDF files; no evaluation set yet."
+      ]
+    },
+    {
+      "name": "Personal finance tracker",
+      "tech": [
+        "FastAPI",
+        "PostgreSQL",
+        "React"
+      ],
+      "bullets": [
+        "Full stack app used by 20 friends; deployed on a VPS with Nginx."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "Docker",
+    "Linux",
+    "Git",
+    "pytest",
+    "LangChain (basic)",
+    "embeddings (basic)"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (TOEIC 780)"
+  ],
+  "certifications": [
+    "Coursera: Generative AI with Large Language Models (in progres)"
+  ],
+  "source": "synthetic"
+}

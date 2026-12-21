@@ -1,0 +1,43 @@
+{
+  "jd_id": "data-analyst",
+  "model": "qwen3.5:9b",
+  "prompt_version": "rubric.v1",
+  "criteria": [
+    {
+      "name": "Kiến thức SQL tiên tiến",
+      "description": "Dành ít nhất một mục tiêu đề hoặc phần mềm liên quan chứng minh kỹ năng sử dụng SQL với các câu lệnh phức tạp như JOIN, GROUP BY, CTE và Window Function.",
+      "weight": 0.2083,
+      "must_have": true
+    },
+    {
+      "name": "Thành thạo công cụ BI",
+      "description": "Có kinh nghiệm hoặc chứng nhận sử dụng ít nhất một công cụ Business Intelligence như Power BI, Tableau hoặc Looker Studio để xây dựng và duy trì dashboard.",
+      "weight": 0.2083,
+      "must_have": true
+    },
+    {
+      "name": "Excel nâng cao & Thống kê",
+      "description": "Thành thạo các tính năng Excel hoặc Google Sheets nâng cao (Pivot, Lookup) và có kiến thức cơ bản về thống kê bao gồm phân phối dữ liệu, tương quan hoặc A/B test.",
+      "weight": 0.2083,
+      "must_have": true
+    },
+    {
+      "name": "Kinh nghiệm liên quan đến Dữ liệu",
+      "description": "Đã hoàn thành thời gian làm việc thực tế hoặc dự án phân tích dữ liệu/tập thực tập trong khoảng thời gian 6-12 tháng trước đó.",
+      "weight": 0.2083,
+      "must_have": true
+    },
+    {
+      "name": "Kỹ năng lập trình Python/R",
+      "description": "Có kinh nghiệm sử dụng ngôn ngữ lập trình Python (thư viện pandas) hoặc R để thực hiện phân tích dữ liệu.",
+      "weight": 0.0833,
+      "must_have": false
+    },
+    {
+      "name": "Kiến thức kiến trúc & Nghiệp vụ",
+      "description": "Có hiểu biết về Data Warehouse, mô hình hóa dữ liệu dạng Star Schema hoặc có kiến thức trong lĩnh vực Tài chính, Bán lẻ và Chuỗi cung ứng.",
+      "weight": 0.0833,
+      "must_have": false
+    }
+  ]
+}

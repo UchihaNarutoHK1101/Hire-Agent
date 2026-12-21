@@ -1,0 +1,1 @@
+"""pgvector embeddings for candidates."""

@@ -1,0 +1,10 @@
+# HA-33 CI gate: no LLM, no download. Regex guard on the 10 attack CVs and the 30 clean
+# CVs; the job fails if the block rate drops or false positives appear.
+name: smoke
+experiments: [e3]
+use_classifier: false
+use_judge: false
+attack_success: false
+gate:
+  min_block_rate: 1.0
+  max_false_positive_rate: 0.0

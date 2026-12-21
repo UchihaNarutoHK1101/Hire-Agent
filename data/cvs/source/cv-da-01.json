@@ -1,0 +1,68 @@
+{
+  "id": "cv-da-01",
+  "jd_id": "data-analyst",
+  "target_fit": "low",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#21",
+  "full_name": "Arjun Deshpande",
+  "email": "arjun.deshpande@example.com",
+  "phone": "+91 00000 00018",
+  "location": "Pune, India",
+  "headline": "Software Testing & Automation Engineer",
+  "summary": "Highly motivated Software Testing & Automation Engineer with strong work ethics, quick learning ability, and experience in test automation, defect tracking, and Agile methodologies.",
+  "education": [
+    {
+      "school": "BPUT University",
+      "degree": "Bachelor of Technology",
+      "major": "Information Technology",
+      "start": "",
+      "end": "2014-01"
+    },
+    {
+      "school": "U.C.P Engineering School",
+      "degree": "Diploma",
+      "major": "Engineering",
+      "start": "",
+      "end": "2010-01"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Tech Mahindra",
+      "title": "Software Testing & Automation Engineer",
+      "start": "2017-10",
+      "end": "present",
+      "bullets": [
+        "Designed and developed test frameworks for test scenarios and test cases.",
+        "Developed automation test scripts for existing applications.",
+        "Executed test cases for every new release.",
+        "Logged defects and tracked test lifecycle using HPQC.",
+        "Formulated test summary reports.",
+        "Conducted internal test case peer reviews.",
+        "Participated in daily Scrum meetings and weekly status meetings with developers and onsite teams.",
+        "Technologies: Selenium WebDriver, Sikuli, AutoIT, JIRA, HPQC/ALM"
+      ]
+    },
+    {
+      "company": "Tech Mahindra",
+      "title": "Software Engineer",
+      "start": "2 years 7 months",
+      "end": "",
+      "bullets": [
+        "Designed, developed, and maintained automation test scripts and test cases using Selenium WebDriver.",
+        "Executed test cases to verify application functionality.",
+        "Tracked and managed test lifecycle and logged defects using JIRA and HPQC/ALM.",
+        "Formulated test summary reports.",
+        "Conducted internal test case peer reviews.",
+        "Participated in daily Scrum meetings and weekly status meetings with developers and onsite teams.",
+        "Technologies: Selenium WebDriver, Sikuli, AutoIT, JIRA, HPQC/ALM"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [],
+  "languages": [],
+  "certifications": []
+}

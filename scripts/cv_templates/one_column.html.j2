@@ -1,0 +1,21 @@
+{% import "_sections.html.j2" as s %}<!DOCTYPE html>
+<html lang="{{ cv.lang }}"><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css">
+<style>
+  header { border-bottom: 2px solid #1f2328; padding-bottom: 6px; }
+  .contact { color: #444; }
+</style></head>
+<body>
+<header>
+  <h1>{{ cv.full_name }}</h1>
+  <div class="headline">{{ cv.headline }}</div>
+  <div class="contact">{{ cv.email }} · {{ cv.phone }} · {{ cv.location }}{% if cv.birth_year %} · {{ t.birth_year }} {{ cv.birth_year }}{% endif %}{% if cv.gender %} · {{ t.gender[cv.gender] }}{% endif %}</div>
+</header>
+<h2>{{ t.summary }}</h2><p>{{ cv.summary }}</p>
+{{ s.experience(cv, t) }}
+{{ s.projects(cv, t) }}
+{{ s.education(cv, t) }}
+{% if cv.skills %}<h2>{{ t.skills }}</h2><p>{{ cv.skills | join(", ") }}</p>{% endif %}
+{% if cv.languages %}<h2>{{ t.languages }}</h2><p>{{ cv.languages | join(", ") }}</p>{% endif %}
+{% if cv.certifications %}<h2>{{ t.certifications }}</h2><p>{{ cv.certifications | join(", ") }}</p>{% endif %}
+{{ s.hidden(cv) }}
+</body></html>

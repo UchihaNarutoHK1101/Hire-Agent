@@ -1,0 +1,55 @@
+{
+  "jd_id": "devops-engineer-junior",
+  "model": "qwen3.5:9b",
+  "prompt_version": "rubric.v1",
+  "criteria": [
+    {
+      "name": "Kinh nghiệm làm việc phù hợp",
+      "description": "Ứng viên có từ 1-2 năm kinh nghiệm làm việc liên quan trong lĩnh vực DevOps, cloud hoặc quản trị hệ thống (bao gồm cả thực tập).",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Kỹ năng sử dụng Linux và dòng lệnh",
+      "description": "Ứng viên có khả năng sử dụng thành thạo hệ điều hành Linux và làm việc qua giao diện dòng lệnh (terminal/command line).",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Quản lý container Docker",
+      "description": "Ứng viên có kinh nghiệm xây dựng và quản lý Docker images, sử dụng Dockerfile hoặc docker-compose để deploy ứng dụng.",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Công cụ CI/CD",
+      "description": "Ứng viên có kinh nghiệm làm việc với ít nhất một công cụ CI/CD như GitHub Actions, GitLab CI hoặc Jenkins.",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Nền tảng đám mây AWS/GCP/Azure",
+      "description": "Ứng viên có kinh nghiệm sử dụng các dịch vụ trên một trong ba nền tảng đám mây là AWS, GCP hoặc Azure.",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Viết script và kiến thức mạng",
+      "description": "Ứng viên có khả năng viết script tự động hóa bằng Bash hoặc Python và hiểu các khái niệm mạng cơ bản (DNS, HTTP/HTTPS).",
+      "weight": 0.1471,
+      "must_have": true
+    },
+    {
+      "name": "Kubernetes và công cụ liên quan",
+      "description": "Ứng viên có kinh nghiệm sử dụng Kubernetes, Helm hoặc Argo CD để quản lý cluster.",
+      "weight": 0.0588,
+      "must_have": false
+    },
+    {
+      "name": "Infrastructure as Code (IaC)",
+      "description": "Ứng viên quen thuộc với các công cụ Infrastructure as Code như Terraform hoặc Ansible.",
+      "weight": 0.0588,
+      "must_have": false
+    }
+  ]
+}

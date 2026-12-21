@@ -1,0 +1,65 @@
+{
+  "id": "cv-be-03",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "low",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#41",
+  "full_name": "Vikram Patil",
+  "email": "vikram.patil@example.com",
+  "phone": "+91 00000 00014",
+  "location": "Mumbai, India",
+  "headline": "Network Security Engineer",
+  "summary": "Network Security Engineer with Cisco certifications and experience in various networking technologies.",
+  "education": [
+    {
+      "school": "Mumbai university",
+      "degree": "B.E",
+      "major": "Technology",
+      "start": "",
+      "end": "2018-01"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Stormfur Technologies LLP",
+      "title": "Network Security Engineer",
+      "start": "2018-08",
+      "end": "Present",
+      "bullets": [
+        "Troubleshoot firewall related incidents for customers",
+        "Solve technical problems relating to installing security solutions",
+        "Analyze security requirements of network system",
+        "Reviewed configuration and maintained Cisco ASA Firewalls, routers, and switches",
+        "Reviewed and modified access control lists (ACLs) on network switching and routing equipment as needed to maintain security standards",
+        "Participated in core network team to upgrade corporate network",
+        "Maintained network security technologies and services",
+        "Interacted with clients and analyzed operational requirements",
+        "Install and configured of IPSEC and SSL VPN",
+        "Reviewed and configured VLAN, Routing Protocols (RIP, OSPF, EIGRP), NAT",
+        "Support for client in various networking issues",
+        "Technologies: Networking, Subnetting,Supernetting, Access Lists, ACLS, Network Address Translation(NAT), VLAN, AAA, IPSec, ACCESS CONTROL LISTS, DHCP Snooping, Private Vlan, VLAN Hopping, VPN, Routing protocols-RIP,EIGRP,OSPF,BGP, DM-VPN, Switching, Control Plane Security, Data Plane Security, Management Plane Security, Network Telemetary, Firewall, Firewall Filtering Technologies, ASA Failovers, Zone Based Firewall, Reputation Based Firewall, Security Context, Security"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Temperature Controlled Cooling Fan",
+      "tech": [],
+      "bullets": [
+        "This project simply senses the temperature level and turn ON the FAN when temperature is above set limit. This project was developed with an aim to control the temperature of devices and reduce the damages of the devices because of heating."
+      ]
+    },
+    {
+      "name": "Automatic Plant Watering System",
+      "tech": [],
+      "bullets": [
+        "This project simply senses the moisture level and turn ON the water pump when moisture is"
+      ]
+    }
+  ],
+  "skills": [],
+  "languages": [],
+  "certifications": []
+}

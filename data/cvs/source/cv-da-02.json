@@ -1,0 +1,62 @@
+{
+  "id": "cv-da-02",
+  "jd_id": "data-analyst",
+  "target_fit": "mid",
+  "template": "one_column",
+  "lang": "en",
+  "full_name": "Tran Minh Chau",
+  "gender": "female",
+  "birth_year": 2002,
+  "email": "minhchau.tran@example.com",
+  "phone": "0916 227 830",
+  "location": "Hanoi",
+  "headline": "Sales operations executive with reporting experience",
+  "summary": "Sales operations executive with 1.5 years preparing sales reports in Excel and Google Sheets. Learning SQL through an online course; has built a few charts in Looker Studio but no full BI dashboard yet.",
+  "education": [
+    {
+      "school": "National Economics University",
+      "degree": "Bachelor",
+      "major": "Business Administration",
+      "start": "09/2019",
+      "end": "06/2023"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Minh An Distribution",
+      "title": "Sales Operations Executive",
+      "start": "07/2023",
+      "end": "Present",
+      "bullets": [
+        "Prepare weekly sales reports for 60 sales reps using pivot tables and VLOOKUP.",
+        "Built a Looker Studio page showing monthly revenue by region.",
+        "Clean data exported from the CRM before monthly reviews."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "SQL practice: e-commerce dataset",
+      "tech": [
+        "SQL",
+        "SQLite"
+      ],
+      "bullets": [
+        "Course exercises with JOIN and GROUP BY."
+      ]
+    }
+  ],
+  "skills": [
+    "Excel",
+    "Google Sheets",
+    "pivot tables",
+    "Looker Studio (basic)",
+    "SQL (basic)",
+    "CRM"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (good)"
+  ],
+  "source": "synthetic"
+}

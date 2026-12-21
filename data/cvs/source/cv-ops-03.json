@@ -1,0 +1,70 @@
+{
+  "id": "cv-ops-03",
+  "jd_id": "devops-engineer-junior",
+  "target_fit": "high",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#22",
+  "full_name": "Aditya Singh",
+  "email": "aditya.singh@example.com",
+  "phone": "+91 00000 00024",
+  "location": "Pune, India",
+  "headline": "Cloud Operations Architect (DevOps)",
+  "summary": "Cloud Operations Architect (DevOps) with experience in various technologies and platforms.",
+  "education": [
+    {
+      "school": "Symbiosis Institute",
+      "degree": "Post Graduate Diploma",
+      "major": "Information Technology",
+      "start": "2013-01",
+      "end": ""
+    },
+    {
+      "school": "Pune University",
+      "degree": "Bachelor of Engineering",
+      "major": "Electronics and Telecommunications",
+      "start": "2007-01",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "DevOps",
+      "title": "Cloud Operations Architect (DevOps)",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Managing Tibco Spotfire Enterprise & Cloud environment.",
+        "Helping India QA team with the pre-production environment for testing.",
+        "Coordinating production deployment & hot-fixes.",
+        "Leading the team and handling 4-projects.",
+        "Arranging workshops over new AWS services for entire Team.",
+        "Technologies: AWS EC2, RDS, CloudFormation Template, Lambda, Dynamo DB, Cloud Watch, Auto-scaling, Elastic Bean stalk, Appdynamics"
+      ]
+    },
+    {
+      "company": "Synechron Technologies Limited",
+      "title": "Administration, automation & Monitoring",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Managing linux media servers farms and provide application support.",
+        "Patching Linux physical and xen boxes.",
+        "Creating Satellite channels on Satellite server.",
+        "Automation via shell scripting and mysql DB support.",
+        "Troubleshooting the customized applications.",
+        "Technologies: Linux/Unix, Linux-Xen Servers, Puppet, Redhat Satellite server, my-sql database shell scripting"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "Python",
+    "Shell Scripting",
+    "AWS",
+    "Azure"
+  ],
+  "languages": [],
+  "certifications": []
+}

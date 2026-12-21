@@ -1,0 +1,91 @@
+{
+  "id": "cv-be-02",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#25",
+  "full_name": "Sneha Iyer",
+  "email": "sneha.iyer@example.com",
+  "phone": "+91 00000 00013",
+  "location": "Mumbai, India",
+  "headline": "Senior Business Analyst - RPA",
+  "summary": "Senior Business Analyst with extensive experience in RPA, process automation, and business analysis. Skilled in documentation, testing, and integration with a strong background in Agile and Waterfall methodologies.",
+  "education": [
+    {
+      "school": "Thadomal Shahani Engineering College",
+      "degree": "Bachelor",
+      "major": "Computer Engineering",
+      "start": "",
+      "end": ""
+    },
+    {
+      "school": "Institute of Technology",
+      "degree": "Diploma",
+      "major": "Computer Engineering",
+      "start": "",
+      "end": ""
+    },
+    {
+      "school": "New English High School",
+      "degree": "Secondary School Certificate",
+      "major": "General Education",
+      "start": "",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "Hexaware Technologies",
+      "title": "Senior Business Analyst - RPA",
+      "start": "",
+      "end": "Present",
+      "bullets": [
+        "Performed Automation Assessment of various processes and identified RPA candidates.",
+        "Conducted feasibility analysis and ROI assessment for automation tools.",
+        "Prepared Automation Potential Sheets detailing process steps, transaction volume, and automation potential.",
+        "Implemented Proof of Concept (POC) to validate feasibility and financial benefits.",
+        "Gathered business requirements through stakeholder interviews and documented them in BRD and FRS.",
+        "Designed test plans, test scenarios, and test cases for integration, regression, and UAT.",
+        "Collaborated with offshore and onshore development teams.",
+        "Technologies: RPA, SQL, HPQC, Bizagi, MS Visio, MS Office"
+      ]
+    },
+    {
+      "company": "BBH - Brown Brothers Harriman & Co",
+      "title": "Business Analyst",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Conducted automation assessments and feasibility studies.",
+        "Developed decision models and validated them against test data.",
+        "Performed business research to drive growth and process improvements.",
+        "Communicated with onsite clients for queries, suggestions, and updates.",
+        "Prepared PowerPoint presentations and business reports.",
+        "Identified risks and issues impacting project delivery.",
+        "Technologies: SQL, MS Office, Bizagi, MS Visio"
+      ]
+    },
+    {
+      "company": "First Advantage",
+      "title": "Business Analyst",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Gathered requirements through interviews and brainstorming sessions.",
+        "Developed decision models and executed rules as per specifications.",
+        "Maintained and enhanced decision models for regulatory changes.",
+        "Prepared detailed reports and documentation for internal and client use.",
+        "Mentored and trained junior team members.",
+        "Technologies: SQL, MS Office"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "SQL"
+  ],
+  "languages": [],
+  "certifications": []
+}

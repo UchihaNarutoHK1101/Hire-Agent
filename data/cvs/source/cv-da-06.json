@@ -1,0 +1,43 @@
+{
+  "id": "cv-da-06",
+  "jd_id": "data-analyst",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#55",
+  "full_name": "Pooja Joshi",
+  "email": "pooja.joshi@example.com",
+  "phone": "+91 00000 00019",
+  "location": "Pune, India",
+  "headline": "Network and Security Engineer",
+  "summary": "Network and Security Engineer with experience in implementing and troubleshooting network security solutions, planning and implementation of multi-vendor firewalls, and configuration of Cisco routers and switches.",
+  "education": [
+    {
+      "school": "A.I.S.S.M.S College of Engineering, University of Pune",
+      "degree": "BE",
+      "major": "Electronics",
+      "start": "2006-09",
+      "end": "2011-08"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Capita",
+      "title": "Network and Security Engineer",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Work on Client Shared Network and Security infra",
+        "Plan, Implement and troubleshoot customer requests",
+        "Monitor Datacenter infra 24*7",
+        "Work as On call engineer for weekends to provide Out of office support",
+        "Technologies: Network Security, CHECKPOINT, CISCO, CISCO ASA, Cisco routing and switching, Loadbalncing F5"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [],
+  "languages": [],
+  "certifications": []
+}

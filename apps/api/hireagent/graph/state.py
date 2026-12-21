@@ -1,0 +1,49 @@
+"""TypedDict state of the screening graph.
+
+Values are JSON-friendly so PostgresSaver can store them.
+"""
+
+from typing import Any, Literal, TypedDict
+
+Route = Literal["flagged", "shortlist", "review", "reject"]
+ActionType = Literal["review_flagged", "review_score", "send_invite", "send_reject"]
+
+
+class Decision(TypedDict, total=False):
+    """Resume value for `interrupt()` (HA-18), sent by the approvals API."""
+
+    status: Literal["approved", "rejected", "edited"]
+    reviewer: str
+    comment: str
+    # For review_* actions: what the reviewer decided.
+    choice: Literal["shortlist", "reject", "clear"]
+    # For send_* actions with status=edited.
+    subject: str
+    body: str
+    slot_index: int
+
+
+class ScreeningState(TypedDict, total=False):
+    application_id: str
+    cv_path: str
+    job_title: str
+    rubric: dict[str, Any]
+    candidate_email: str | None
+    language: Literal["vi", "en"]
+
+    cv_text: str
+    hidden_text: list[str]
+    extract_method: str
+    injection: dict[str, Any]
+    parsed: dict[str, Any]
+    anonymized_text: str
+    match: dict[str, Any]
+    route: Route
+
+    slots: list[dict[str, Any]]
+    draft: dict[str, Any]
+    draft_id: str
+    approval_id: str
+    action_type: ActionType
+    decision: Decision
+    outcome: str

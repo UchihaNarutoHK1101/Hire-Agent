@@ -1,0 +1,76 @@
+{
+  "id": "cv-ai-03",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#32",
+  "full_name": "Aarav Sharma",
+  "email": "aarav.sharma@example.com",
+  "phone": "+91 00000 00010",
+  "location": "Mumbai, India",
+  "headline": "Business Analyst",
+  "summary": "",
+  "education": [
+    {
+      "school": "Mumbai University",
+      "degree": "BE",
+      "major": "Computer Science",
+      "start": "",
+      "end": ""
+    },
+    {
+      "school": "Maharashtra State Board",
+      "degree": "HSC",
+      "major": "",
+      "start": "",
+      "end": ""
+    },
+    {
+      "school": "Maharashtra State Board",
+      "degree": "SSC",
+      "major": "",
+      "start": "",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "Fino Payments Bank",
+      "title": "Business Analyst",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Conducted in-depth requirement and input gathering from all concerned stakeholders (Business SMEs, Technical Architect, and Business Architect) to create artifacts like Business Requirement Document (BRD) to arrive at functional requirements for the development team.",
+        "Created Functional Specification Document (FSD) highlighting the technical implementation and the use cases.",
+        "Led the Merchant Commission Module project from end-to-end and coordinated for CUG and Live.",
+        "Designed the Account Opening Process flow end-to-end during the time when the bank was going live.",
+        "SPOC for all the configurations (both account level and customer level) in production.",
+        "Led the Cash Controlling Processes for the field users as per the requirement from the business team.",
+        "Designed and built proof of concepts to validate the viability of alternate approaches and determine the optimum choice.",
+        "Involved in Process Design for the development of the products.",
+        "Performed Functional Testing of the entire system and provided support during UAT by preparing UAT test cases, performing UAT tests to onboard new processes as BAU.",
+        "Worked with the development teams in arriving at detailed techno-functional specifications, participated in Feasibility Analysis.",
+        "Conducted twice-a-week meetings with the vendor to discuss the status of CRs and resolve technical queries."
+      ]
+    },
+    {
+      "company": "Fino Paytech Pvt. Ltd",
+      "title": "Business Analyst",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Requirement gathering, preparation of traceability matrix, preparation and execution of use cases, developing test plans based on requirements for Airtel Zambia National Partner Project.",
+        "Led the employee profile creation, maintenance of employee details in the database: Preparation of workflow, end-to-end development, and testing of the module.",
+        "Designed the workflow process of the CAPA (Corrective Action Preventive Analysis) module to maintain the audit findings raised by the internal audit team.",
+        "Designed the Expense Management module and automated it for end-to-end in-house expense flow.",
+        "Designed the PMO tool Parivartan used for tracking the projects end-to-end."
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [],
+  "languages": [],
+  "certifications": []
+}

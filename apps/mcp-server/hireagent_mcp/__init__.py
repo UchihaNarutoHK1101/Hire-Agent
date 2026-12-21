@@ -1,0 +1,1 @@
+"""HireAgent MCP server."""

@@ -1,0 +1,65 @@
+{
+  "id": "cv-fe-01",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "mid",
+  "template": "two_column",
+  "lang": "vi",
+  "full_name": "Trần Đức Anh",
+  "gender": "male",
+  "birth_year": 2000,
+  "email": "ducanh.tran@example.com",
+  "phone": "0963 778 210",
+  "location": "Đà Nẵng",
+  "headline": "Lập trình viên WordPress và JavaScript",
+  "summary": "2 năm làm website WordPress cho doanh nghiệp nhỏ, viết JavaScript và jQuery tuỳ biến giao diện. Đã làm 1 dự án React nhỏ cho khách; chưa dùng TypeScript.",
+  "education": [
+    {
+      "school": "Trường ĐH Duy Tân",
+      "degree": "Cử nhân",
+      "major": "Kỹ thuật phần mềm",
+      "start": "09/2018",
+      "end": "06/2022"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Freelance",
+      "title": "Web Developer",
+      "start": "07/2022",
+      "end": "Hiện tại",
+      "bullets": [
+        "Làm hơn 20 website WordPress, tối ưu tốc độ tải trang với caching và nén ảnh.",
+        "Viết plugin nhỏ bằng PHP và JavaScript theo yêu cầu khách.",
+        "Làm một trang đặt lịch bằng React gọi REST API của khách hàng."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Trang đặt lịch spa",
+      "tech": [
+        "React",
+        "JavaScript",
+        "REST API"
+      ],
+      "bullets": [
+        "Đặt lịch online cho chuỗi 3 spa, 500 lượt đặt/tháng."
+      ]
+    }
+  ],
+  "skills": [
+    "JavaScript",
+    "jQuery",
+    "React (cơ bản)",
+    "HTML",
+    "CSS",
+    "WordPress",
+    "PHP",
+    "Git"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (giao tiếp)"
+  ],
+  "source": "synthetic"
+}

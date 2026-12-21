@@ -1,0 +1,84 @@
+{
+  "id": "cv-ops-02",
+  "jd_id": "devops-engineer-junior",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#48",
+  "full_name": "Kavya Reddy",
+  "email": "kavya.reddy@example.com",
+  "phone": "+91 00000 00023",
+  "location": "Pune, India",
+  "headline": "Database Administrator",
+  "summary": "Experienced Database Administrator with expertise in Oracle RDBMS, RMAN, Data Guard, ASM, RAC, and Golden Gate. Skilled in database management, upgrades, migrations, and troubleshooting in production environments.",
+  "education": [
+    {
+      "school": "SGBAU Amravati University",
+      "degree": "BE",
+      "major": "Computer Science and Engineering",
+      "start": "",
+      "end": "2014",
+      "gpa": "7.21"
+    }
+  ],
+  "experience": [
+    {
+      "company": "BNY Mellon",
+      "title": "Database Administrator",
+      "start": "2017-01",
+      "end": "Present",
+      "bullets": [
+        "Managing and supporting critical production, pre-production, test, and reporting databases.",
+        "Handling day-to-day database activities, monitoring, and incident management.",
+        "Building new databases and preparing them for go-live.",
+        "Performing database patching (CPU, PSU) and upgrades from Oracle 11g to 12c.",
+        "Managing ASM disk groups and Data Guard configurations.",
+        "Performing database migrations and cloning using RMAN.",
+        "Ensuring ITIL compliance in incident and change management.",
+        "Providing weekly reports and participating in service improvement plans.",
+        "Technologies: Oracle RDBMS 10g, 11g, 12c, RMAN, Data Guard, ASM, RAC, Golden Gate, OCC, PUTTY, SQLPLUS, SQL Developer, Netbackup, SCOM, SCCM, VMWare Vsphere"
+      ]
+    },
+    {
+      "company": "Brose India",
+      "title": "Database Administrator",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Managing internal databases and servers globally.",
+        "Providing 24x7 on-call support in rotational shifts.",
+        "Performing database creation, patching, and backups using Data Pump/RMAN.",
+        "Monitoring logs and resolving database issues.",
+        "Creating and decommissioning VM servers as per requirements.",
+        "Managing OS-level alerts using SCOM and troubleshooting OS backups using Symantec Netbackup.",
+        "Technologies: Oracle 11g, RMAN, Data Pump, Data Guard, SCOM, SCCM, Symantec Netbackup"
+      ]
+    },
+    {
+      "company": "Brose India",
+      "title": "Database Administrator",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Participated in data center migration, ensuring successful relocation of servers and databases.",
+        "Installed Oracle 11g on Linux platforms.",
+        "Configured RMAN backups and physical standby databases using Data Guard.",
+        "Performed database patching and cloning for migration purposes.",
+        "Technologies: Oracle 11g, RMAN, Data Guard, SCOM, SCCM"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "Oracle RDBMS",
+    "RMAN",
+    "Netbackup",
+    "SCOM",
+    "RHEL",
+    "UNIX",
+    "Windows"
+  ],
+  "languages": [],
+  "certifications": []
+}

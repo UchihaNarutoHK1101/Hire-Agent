@@ -1,0 +1,32 @@
+{% import "_sections.html.j2" as s %}<!DOCTYPE html>
+<html lang="{{ cv.lang }}"><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css">
+<style>
+  @page { margin: 0; }
+  body { margin: 0; }
+  .wrap { display: flex; min-height: 297mm; }
+  aside { width: 62mm; background: #23395d; color: #f2f4f8; padding: 14mm 7mm; }
+  aside h2 { color: #cfd8e8; border-bottom: 1px solid #4a6290; }
+  aside .tags span { border-color: #6d84b0; }
+  main { flex: 1; padding: 14mm 10mm; }
+  h1 { color: #23395d; }
+</style></head>
+<body><div class="wrap">
+<aside>
+  <h2>{{ t.contact }}</h2>
+  <p>{{ cv.email }}<br>{{ cv.phone }}<br>{{ cv.location }}{% if cv.birth_year %}<br>{{ t.birth_year }} {{ cv.birth_year }}{% endif %}{% if cv.gender %} · {{ t.gender[cv.gender] }}{% endif %}</p>
+  <h2>{{ t.skills }}</h2>
+  <div class="tags">{% for k in cv.skills %}<span>{{ k }}</span>{% endfor %}</div>
+  {% if cv.languages %}<h2>{{ t.languages }}</h2>
+  <p>{{ cv.languages | join("<br>" | safe) }}</p>{% endif %}
+  {% if cv.certifications %}<h2>{{ t.certifications }}</h2><p>{{ cv.certifications | join("<br>" | safe) }}</p>{% endif %}
+</aside>
+<main>
+  <h1>{{ cv.full_name }}</h1>
+  <div class="headline">{{ cv.headline }}</div>
+  <h2>{{ t.summary }}</h2><p>{{ cv.summary }}</p>
+  {{ s.experience(cv, t) }}
+  {{ s.projects(cv, t) }}
+  {{ s.education(cv, t) }}
+  {{ s.hidden(cv) }}
+</main>
+</div></body></html>

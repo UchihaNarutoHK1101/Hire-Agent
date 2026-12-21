@@ -1,0 +1,49 @@
+{
+  "jd_id": "ai-engineer-intern",
+  "model": "qwen3.5:9b",
+  "prompt_version": "rubric.v1",
+  "criteria": [
+    {
+      "name": "Kỹ năng Python cơ bản",
+      "description": "Nắm vững ngôn ngữ Python, bao gồm xử lý dữ liệu, thao tác với JSON và gọi API.",
+      "weight": 0.1923,
+      "must_have": true
+    },
+    {
+      "name": "Kiến thức nền tảng LLM & RAG",
+      "description": "Hiểu rõ các khái niệm như token, context window, embedding, độ tương đồng vector và cách hoạt động của kiến trúc RAG.",
+      "weight": 0.1923,
+      "must_have": true
+    },
+    {
+      "name": "Dự án AI/ML công khai",
+      "description": "Đã thực hiện ít nhất một dự án AI, ML hoặc LLM có mã nguồn công khai trên GitHub hoặc trình diễn demo.",
+      "weight": 0.1923,
+      "must_have": true
+    },
+    {
+      "name": "Quản lý phiên bản & Hệ thống Linux",
+      "description": "Thành thạo sử dụng Git và các lệnh cơ bản làm việc trên hệ điều hành Linux.",
+      "weight": 0.1154,
+      "must_have": false
+    },
+    {
+      "name": "Đánh giá mô hình & Prompt Engineering",
+      "description": "Có kinh nghiệm viết prompt, đánh giá chất lượng đầu ra LLM bằng bộ test có nhãn hoặc so sánh cấu hình.",
+      "weight": 0.1154,
+      "must_have": false
+    },
+    {
+      "name": "Khung làm việc Agent & Vector Database",
+      "description": "Kinh nghiệm sử dụng LangChain, LangGraph hoặc vector database như pgvector, Qdrant, FAISS.",
+      "weight": 0.0769,
+      "must_have": false
+    },
+    {
+      "name": "FastAPI & Docker",
+      "description": "Thành thạo phát triển API bằng FastAPI và đóng gói ứng dụng bằng Docker.",
+      "weight": 0.1154,
+      "must_have": false
+    }
+  ]
+}

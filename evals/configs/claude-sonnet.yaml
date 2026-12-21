@@ -1,0 +1,6 @@
+# E5, optional and paid: needs ANTHROPIC_API_KEY. Check current prices before running.
+name: claude-sonnet
+provider: anthropic
+model_parse: claude-haiku-5-5
+model_reason: claude-sonnet-5-5
+experiments: [e5]

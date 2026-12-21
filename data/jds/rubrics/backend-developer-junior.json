@@ -1,0 +1,55 @@
+{
+  "jd_id": "backend-developer-junior",
+  "model": "qwen3.5:9b",
+  "prompt_version": "rubric.v1",
+  "criteria": [
+    {
+      "name": "Nắm vững Python và Async/await",
+      "description": "Ứng viên cần thể hiện khả năng sử dụng Python thành thạo, bao gồm kiến thức về async/await trong CV (dự án hoặc kinh nghiệm làm việc).",
+      "weight": 0.1515,
+      "must_have": true
+    },
+    {
+      "name": "Xây dựng và Tích hợp REST API",
+      "description": "Có kinh nghiệm xây dựng REST API bằng Python (requests, httpx) và gọi API bên ngoài như thanh toán hoặc webhook.",
+      "weight": 0.1515,
+      "must_have": true
+    },
+    {
+      "name": "Kỹ năng Cơ sở dữ liệu Quan hệ (SQL)",
+      "description": "Hiểu rõ về SQL, bao gồm các phép JOIN, index và transaction; đã làm việc với cơ sở dữ liệu quan hệ như PostgreSQL.",
+      "weight": 0.1515,
+      "must_have": true
+    },
+    {
+      "name": "Viết Test Tự Động (pytest)",
+      "description": "Có bằng chứng về viết unit test hoặc integration test sử dụng pytest hoặc công cụ tương đương trong các dự án trước đó.",
+      "weight": 0.1515,
+      "must_have": true
+    },
+    {
+      "name": "Quy trình Git và Pull Request",
+      "description": "Đã làm việc với Git và tuân thủ quy trình pull request (branching strategy, code review) trong lịch sử commit.",
+      "weight": 0.1515,
+      "must_have": true
+    },
+    {
+      "name": "Kinh nghiệm Framework Backend",
+      "description": "Có kinh nghiệm sử dụng FastAPI, Django hoặc Flask trong các dự án thực tế để xây dựng ứng dụng web.",
+      "weight": 0.0909,
+      "must_have": false
+    },
+    {
+      "name": "Container và CI/CD Pipeline",
+      "description": "Đã sử dụng Docker cho container hóa và tích hợp vào quy trình CI/CD (GitHub Actions hoặc GitLab CI).",
+      "weight": 0.0909,
+      "must_have": false
+    },
+    {
+      "name": "Tối ưu Hiệu năng và Xác thực",
+      "description": "Đã áp dụng kiến thức về Redis (caching), hàng đợi tác vụ (Celery) hoặc xác thực JWT, OAuth2 trong hệ thống.",
+      "weight": 0.0606,
+      "must_have": false
+    }
+  ]
+}

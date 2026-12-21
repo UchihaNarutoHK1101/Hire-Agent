@@ -1,0 +1,63 @@
+{
+  "id": "cv-fe-05",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#19",
+  "full_name": "Neha Kapoor",
+  "email": "neha.kapoor@example.com",
+  "phone": "+91 00000 00021",
+  "location": "Mansa, India",
+  "headline": "Advocate",
+  "summary": "A Microsoft Certified Systems Engineer and Advocate with exceptional knowledge of administrative procedures, evidence rules and trials. Able to communicate clearly and concisely with people of diverse backgrounds and levels of authority. Focused and driven to always meet deadlines for pretrial procedures, trials and appellate briefings by effectively utilizing resources.",
+  "education": [
+    {
+      "school": "Maharaja Ganga Singh University",
+      "degree": "Bachelor's",
+      "major": "Laws",
+      "start": "2009-07",
+      "end": ""
+    },
+    {
+      "school": "Microsoft",
+      "degree": "Microsoft Certified Systems Engineer",
+      "major": "Networking",
+      "start": "2008-08",
+      "end": ""
+    },
+    {
+      "school": "Panjab University",
+      "degree": "Bachelor's",
+      "major": "Bio-Informatics",
+      "start": "2005-07",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "District Courts",
+      "title": "Advocate",
+      "start": "2012-08-16",
+      "end": "Present",
+      "bullets": [
+        "Advice clients of their legal rights and all matters related to law.",
+        "Plead clients' cases which include various International companies, before courts of law, forums, tribunals and boards.",
+        "Researching legal precedents, gathering evidence and trials of criminal, Injury and death compensation claims and others.",
+        "Draw up legal documents such as bail petitions, appeals, divorces and contracts etc.",
+        "Negotiates settlements of civil disputes.",
+        "Act as mediator, conciliator, local commissioner or arbitrator as per Court orders",
+        "Managing a private practice for more than 6 years, including all aspects of administration and management functions, controlling costs and achieving objectives related to the practice of law."
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [],
+  "languages": [
+    "English",
+    "Hindi",
+    "Punjabi"
+  ],
+  "certifications": []
+}

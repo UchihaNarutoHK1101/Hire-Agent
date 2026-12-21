@@ -1,0 +1,8 @@
+# Default local run: Qwen3.5 9B on Ollama, every experiment that does not need labels.
+# uv run python evals/run_eval.py --config evals/configs/baseline.yaml
+name: baseline
+provider: ollama
+model_parse: qwen3.5:9b
+model_reason: qwen3.5:9b
+experiments: [e1, e3, e4, e5, e6]
+repeats: 3

@@ -1,0 +1,53 @@
+{
+  "id": "cv-ops-05",
+  "jd_id": "devops-engineer-junior",
+  "target_fit": "high",
+  "template": "one_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#10",
+  "full_name": "Nikhil Gupta",
+  "email": "nikhil.gupta@example.com",
+  "phone": "+91 00000 00026",
+  "location": "Hyderabad, India",
+  "headline": "Devops Engineer",
+  "summary": "Devops Engineer with experience in various DevOps methodologies and tools.",
+  "education": [
+    {
+      "school": "JNTU",
+      "degree": "Masters",
+      "major": "science information technology",
+      "start": "2015-06",
+      "end": "2017-06"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Nendrasys Technologies Pvt Ltd",
+      "title": "Devops Engineer",
+      "start": "",
+      "end": "",
+      "bullets": [
+        "Detailed technical Knowledge and hands-on experience on DevOps, Automation, Build Engineering and Configuration Management.",
+        "Creating fully automated CI build and deployment infrastructure and processes for multiple projects.",
+        "Developing scripts for build, deployment, maintenance and related tasks using Jenkins.",
+        "Installing, configuring and maintaining Continuous Integration, Automation and Configuration Management tools.",
+        "Developing Ant, Maven and Shell scripts to automatically compile, package, deploy WAR, EAR and JAR files of multiple applications to various platforms.",
+        "Creating Repositories, branches, managing the permissions of users and maintaining GIT, Bitbucket",
+        "Deploying and maintaining the code and application respectively and configuring the components which increase the re-usability.",
+        "Working closely with Architecture, Development, Test, Security and IT Services teams.",
+        "Supporting Business Analysts in getting used to the newly created jobs and Release activities.",
+        "Communicating daily with On-Site Team",
+        "Analyzing the requirements and identifying gaps & tracking logs, issues.",
+        "Technologies: Ant, Maven, GIT, Bitbucket, Jenkins, Linux, Ansible, Shell Scripting, GIT, Bitbucket, ANT, Maven, Jenkins, Ansible, Shell Script"
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "C",
+    "Core Java"
+  ],
+  "languages": [],
+  "certifications": []
+}

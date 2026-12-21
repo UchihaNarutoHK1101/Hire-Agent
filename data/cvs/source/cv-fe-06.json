@@ -1,0 +1,76 @@
+{
+  "id": "cv-fe-06",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "high",
+  "template": "one_column",
+  "lang": "en",
+  "full_name": "Do Khanh Linh",
+  "gender": "female",
+  "birth_year": 2002,
+  "email": "khanhlinh.do@example.com",
+  "phone": "0919 340 552",
+  "location": "Da Nang",
+  "headline": "Frontend Developer, 1.5 years React and Next.js",
+  "summary": "Frontend developer with 1.5 years building a SaaS dashboard in Next.js App Router and TypeScript. Cares about performance and accessibilty; writes component tests and reviews teammates' PRs.",
+  "education": [
+    {
+      "school": "Da Nang University of Science and Technology",
+      "degree": "Engineer",
+      "major": "Information Technology",
+      "start": "09/2019",
+      "end": "06/2024",
+      "gpa": "3.35/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Taskly Software",
+      "title": "Frontend Developer",
+      "start": "06/2024",
+      "end": "Present",
+      "bullets": [
+        "Built 30+ screens of a project-management SaaS with Next.js App Router, TypeScript and Tailwind from Figma designs.",
+        "Moved data fetching to TanStack Query with optimistic updates; cut redundant API calls by 45%.",
+        "Reduced main bundle size from 480 KB to 290 KB with code splitting; LCP improved from 3.4 s to 1.9 s.",
+        "Write Vitest and Testing Library tests; review 4-6 PRs a week."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "ui-kit",
+      "tech": [
+        "React",
+        "TypeScript",
+        "Storybook",
+        "shadcn/ui"
+      ],
+      "bullets": [
+        "Internal component library used by 3 product teams, with keyboard navigation and ARIA labels."
+      ],
+      "link": "github.com/khanhlinh/ui-kit"
+    }
+  ],
+  "skills": [
+    "React",
+    "Next.js",
+    "TypeScript",
+    "JavaScript (ES6+)",
+    "HTML",
+    "CSS",
+    "Tailwind CSS",
+    "TanStack Query",
+    "Zustand",
+    "Vitest",
+    "Testing Library",
+    "Playwright",
+    "REST API",
+    "Git",
+    "Figma"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (B2)"
+  ],
+  "source": "synthetic"
+}

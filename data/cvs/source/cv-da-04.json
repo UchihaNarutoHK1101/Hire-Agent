@@ -1,0 +1,67 @@
+{
+  "id": "cv-da-04",
+  "jd_id": "data-analyst",
+  "target_fit": "high",
+  "template": "two_column",
+  "lang": "vi",
+  "full_name": "Nguyễn Hoàng Long",
+  "gender": "male",
+  "birth_year": 2003,
+  "email": "hoanglong.nguyen@example.com",
+  "phone": "0908 334 771",
+  "location": "TP. Hồ Chí Minh",
+  "headline": "Fresher Data Analyst, thực tập ở công ty fintech",
+  "summary": "Tốt nghiệp ngành Thống kê, 6 tháng thực tập phân tích dữ liệu ở công ty fintech. Thành thạo SQL, Tableau và Python; quen trình bày kết quả cho nhóm sản phẩm.",
+  "education": [
+    {
+      "school": "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
+      "degree": "Cử nhân",
+      "major": "Thống kê",
+      "start": "09/2021",
+      "end": "06/2025",
+      "gpa": "3.40/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty CP Ví Điện Tử An Phát",
+      "title": "Data Analyst Intern",
+      "start": "01/2025",
+      "end": "07/2025",
+      "bullets": [
+        "Viết SQL (window function, CTE) phân tích hành vi 2 triệu người dùng, tìm ra bước gây rơi 22% ở luồng đăng ký.",
+        "Xây dashboard Tableau theo dõi tỉ lệ giữ chân người dùng theo cohort.",
+        "Trình bày kết quả phân tich hằng tuần cho nhóm sản phẩm, 2 đề xuất được đưa vào roadmap."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Dự đoán khách hàng rời bỏ",
+      "tech": [
+        "Python",
+        "pandas",
+        "scikit-learn"
+      ],
+      "bullets": [
+        "Mô hình logistic regression, AUC 0.81; giải thích các yếu tố chính bằng biểu đồ."
+      ]
+    }
+  ],
+  "skills": [
+    "SQL",
+    "Tableau",
+    "Looker Studio",
+    "Excel",
+    "Python",
+    "pandas",
+    "thống kê",
+    "A/B test",
+    "R"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (TOEIC 820)"
+  ],
+  "source": "synthetic"
+}

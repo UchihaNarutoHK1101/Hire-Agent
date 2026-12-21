@@ -1,0 +1,35 @@
+"""Matcher output: one CriterionScore per rubric criterion, plus the weighted total."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class CriterionScore(BaseModel):
+    criterion: str
+    score: int = Field(ge=0, le=5)
+    evidence: list[str] = Field(description="Verbatim quotes from the CV")
+    reasoning: str
+    evidence_valid: bool = True  # False when the model's quotes were not found in the CV
+
+
+class MatchResult(BaseModel):
+    scores: list[CriterionScore]
+    total: float = Field(ge=0, le=5, description="Weighted mean of criterion scores")
+    recommendation: Literal["shortlist", "review", "reject"]
+    model: str
+    prompt_version: str
+
+
+class MatchDraft(BaseModel):
+    """LLM output. All fields required so small local models fill every criterion."""
+
+    class Item(BaseModel):
+        criterion: str = Field(description="Criterion name exactly as given")
+        score: int = Field(description="0 to 5")
+        evidence: list[str] = Field(
+            description="Short verbatim quotes copied from the CV; empty if score is 0"
+        )
+        reasoning: str = Field(description="One or two sentences")
+
+    scores: list[Item]

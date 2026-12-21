@@ -1,0 +1,81 @@
+{
+  "id": "cv-be-05",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "high",
+  "template": "two_column",
+  "lang": "en",
+  "source": "dataset",
+  "dataset_ref": "datasetmaster/resumes#90",
+  "full_name": "Karan Mehta",
+  "email": "karan.mehta@example.com",
+  "phone": "+91 00000 00016",
+  "location": "",
+  "headline": "Python Developer",
+  "summary": "Python Developer with experience in Django, RESTful APIs, and database management. Skilled in both front-end and back-end development, with a strong understanding of Agile methodologies.",
+  "education": [
+    {
+      "school": "Dr. BAMU, Aurangabad",
+      "degree": "BE",
+      "major": "Engineering",
+      "start": "",
+      "end": ""
+    }
+  ],
+  "experience": [
+    {
+      "company": "Arsys Inovics Pvt Ltd",
+      "title": "Python Developer",
+      "start": "31 months",
+      "end": "",
+      "bullets": [
+        "Participated in the entire lifecycle of projects including design, development, deployment, testing, and implementation.",
+        "Developed views and templates using Python and Django to create a user-friendly website interface.",
+        "Implemented navigation rules and written controllers using annotations.",
+        "Created CRUD methods (GET, POST, PUT, DELETE) to interact with the API server and tested RESTful APIs using Postman.",
+        "Developed unit test cases for testing.",
+        "Worked with JSON-based REST Web Services.",
+        "Wrote Python routines for web crawling and data extraction.",
+        "Added navigation, pagination, and filtering features to improve user experience.",
+        "Managed project code using Git and GitHub.",
+        "Utilized Agile methodologies and JIRA for issue tracking and sprint management.",
+        "Technologies: Python, Django, Django REST Framework, MySQL, HTML, CSS, SQLAlchemy, JSON, RESTful Web Services, Urllib, Git, JIRA, Postman"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "F-MAS (Frequency Monitoring and Analysis Systems)",
+      "tech": [
+        "Python",
+        "Django",
+        "Django REST Framework",
+        "MySQL",
+        "PyMySQL",
+        "HTML5",
+        "CSS3"
+      ],
+      "bullets": [
+        "A project for managing network inventory, network communication, fault management, and network traffic analysis. Used by telecommunications service providers to support various telecommunication services.",
+        "Developed and maintained core functionalities for network management and analysis."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "Django",
+    "Django REST Framework",
+    "MySQL",
+    "Oracle",
+    "SQLite",
+    "MongoDB",
+    "HTML",
+    "CSS",
+    "RESTful Web Services",
+    "GitHub",
+    "JIRA",
+    "Windows",
+    "Unix"
+  ],
+  "languages": [],
+  "certifications": []
+}

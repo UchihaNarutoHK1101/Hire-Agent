@@ -1,0 +1,89 @@
+{
+  "id": "cv-ai-02",
+  "jd_id": "ai-engineer-intern",
+  "target_fit": "high",
+  "template": "one_column",
+  "lang": "vi",
+  "full_name": "Nguyễn Minh Khoa",
+  "gender": "male",
+  "birth_year": 2004,
+  "email": "khoa.nguyen@example.com",
+  "phone": "0912 345 678",
+  "location": "TP. Hồ Chí Minh",
+  "headline": "Sinh viên năm 4 Khoa học máy tính, định hướng LLM và RAG",
+  "summary": "Sinh viên năm 4 ĐH Khoa học Tự nhiên, đã xây 2 hệ thống RAG chạy thật và 1 agent đa bước bằng LangGraph. Quen viết API bằng FastAPI, đóng gói Docker và đánh giá đầu ra LLM bằng bộ test có nhãn.",
+  "education": [
+    {
+      "school": "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
+      "degree": "Cử nhân",
+      "major": "Khoa học máy tính",
+      "start": "09/2022",
+      "end": "06/2026",
+      "gpa": "3.52/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty TNHH Lumen Data",
+      "title": "AI Engineer Intern",
+      "start": "06/2025",
+      "end": "12/2025",
+      "bullets": [
+        "Xây chatbot hỏi đáp trên 4.000 trang tài liệu nội bộ bằng RAG (bge-m3 + pgvector), tăng tỉ lệ trả lời đúng từ 61% lên 83% trên bộ 200 câu hỏi có nhãn.",
+        "Viết API FastAPI phục vụ 300 người dùng nội bộ, đóng gói Docker, đọc log để xử lý lỗi timeout cùng nhóm DevOps.",
+        "Thử nghiệm reranker bge-reranker-v2-m3, giảm 35% câu trả lời sai nguồn."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Agent tra cứu luật lao động",
+      "tech": [
+        "LangGraph",
+        "Claude API",
+        "FastAPI",
+        "Qdrant"
+      ],
+      "bullets": [
+        "Agent nhiều bước: tách câu hỏi, gọi tool tìm điều luật, tự kiểm tra trích dẫn trước khi trả lời.",
+        "Đánh giá bằng 120 câu hỏi, độ chính xác trích dẫn 91%."
+      ],
+      "link": "github.com/khoanm/labor-law-agent"
+    },
+    {
+      "name": "So sánh chunking cho tài liệu tiếng Việt",
+      "tech": [
+        "Python",
+        "sentence-transformers",
+        "FAISS"
+      ],
+      "bullets": [
+        "So sánh 4 cách chia chunk, đo recall@5; viết blog kết quả trên Viblo."
+      ]
+    }
+  ],
+  "skills": [
+    "Python",
+    "FastAPI",
+    "LangChain",
+    "LangGraph",
+    "RAG",
+    "pgvector",
+    "Qdrant",
+    "FAISS",
+    "Docker",
+    "Linux",
+    "Git",
+    "PyTorch",
+    "prompt engineering",
+    "đánh giá LLM"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (IELTS 7.0)"
+  ],
+  "certifications": [
+    "DeepLearning.AI: LangChain for LLM Application Development"
+  ],
+  "source": "synthetic"
+}

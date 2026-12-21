@@ -1,0 +1,72 @@
+{
+  "id": "cv-da-05",
+  "jd_id": "data-analyst",
+  "target_fit": "high",
+  "template": "one_column",
+  "lang": "vi",
+  "full_name": "Phan Thị Bích Ngọc",
+  "gender": "female",
+  "birth_year": 2002,
+  "email": "bichngoc.phan@example.com",
+  "phone": "0932 118 476",
+  "location": "TP. Hồ Chí Minh",
+  "headline": "Data Analyst, 1 năm kinh nghiệm bán lẻ",
+  "summary": "1 năm làm Data Analyst cho chuỗi bán lẻ 120 cửa hàng. Viết SQL phức tạp, xây dashboard Power BI cho ban giám đốc và chạy A/B test khuyến mãi. Trình bày insight rõ ràng cho người không chuyên.",
+  "education": [
+    {
+      "school": "Trường ĐH Kinh tế - Luật, ĐHQG-HCM",
+      "degree": "Cử nhân",
+      "major": "Hệ thống thông tin quản lý",
+      "start": "09/2020",
+      "end": "06/2024",
+      "gpa": "3.48/4"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty CP Bán lẻ Phương Nam",
+      "title": "Data Analyst",
+      "start": "07/2024",
+      "end": "Hiện tại",
+      "bullets": [
+        "Xây 8 dashboard Power BI (DAX) theo dõi doanh thu, tồn kho và hiệu quả khuyến mãi cho 120 cửa hàng.",
+        "Viết SQL với CTE và window function trên data warehouse dạng star schema, tự động hoá báo cáo tuần tiết kiệm 10 giờ/tuần.",
+        "Thiết kế A/B test cho chương trình khuyến mãi, chứng minh mức giảm 15% tăng 8% doanh thu với p < 0.05.",
+        "Viết từ điển chỉ số và kiểm tra chất lượng dữ liệu hằng ngày."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Phân tích giỏ hàng",
+      "tech": [
+        "Python",
+        "pandas",
+        "mlxtend"
+      ],
+      "bullets": [
+        "Tìm 20 cặp sản phẩm hay mua cùng, đề xuất sắp xếp kệ, áp dụng thử ở 5 cửa hàng."
+      ]
+    }
+  ],
+  "skills": [
+    "SQL",
+    "Power BI",
+    "DAX",
+    "Excel",
+    "Python",
+    "pandas",
+    "thống kê",
+    "A/B test",
+    "star schema",
+    "Google Sheets"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)",
+    "Tiếng Anh (IELTS 6.5)"
+  ],
+  "certifications": [
+    "Microsoft PL-300: Power BI Data Analyst"
+  ],
+  "source": "synthetic"
+}
