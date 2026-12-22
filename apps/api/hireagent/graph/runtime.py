@@ -19,7 +19,11 @@ from hireagent.services.store import SqlStore
 
 
 def default_deps() -> Deps:
-    return Deps(store=SqlStore(SessionLocal), calendar=McpCalendar(), outbox=McpOutbox())
+    return Deps(
+        store=SqlStore(SessionLocal),
+        calendar=McpCalendar(),
+        outbox=McpOutbox(),
+    )
 
 
 @contextmanager

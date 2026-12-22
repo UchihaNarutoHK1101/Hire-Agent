@@ -220,6 +220,8 @@ def build_graph(
     g.add_conditional_edges("guard", after_guard)
     g.add_edge("parse", "anonymize")
     g.add_edge("anonymize", "match")
+
+    # A scored CV: invite, reject, or straight to the reviewer.
     g.add_conditional_edges("match", after_match)
     g.add_edge("scheduler", "writer_invite")
     g.add_edge("writer_invite", "prepare_approval")
