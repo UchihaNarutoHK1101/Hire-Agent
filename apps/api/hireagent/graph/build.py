@@ -7,6 +7,7 @@
     prepare_approval -> approval (interrupt) -> dispatch | back to parse/scheduler/writer | END
 
 No email is sent and no event is created before a person approves it at `approval`.
+Every scored CV passes `bias_check` between `match` and the routing above.
 """
 
 import time
@@ -23,13 +24,15 @@ from hireagent.config import settings
 from hireagent.graph.deps import Deps
 from hireagent.graph.nodes.anonymizer import anonymize
 from hireagent.graph.nodes.approval import approval_node, prepare_approval
+from hireagent.graph.nodes.bias_check import bias_check, summary
 from hireagent.graph.nodes.guard import guard_cv
 from hireagent.graph.nodes.matcher import match_cv
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
 from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_email
 from hireagent.graph.state import ScreeningState
-from hireagent.schemas import ParsedCV, Rubric, Slot
+from hireagent.llm import LLMOutputError
+from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
 from hireagent.services.audit import file_sha256
 from hireagent.services.pdf_text import ExtractedText
 
@@ -121,6 +124,30 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     return {"match": data, "route": result.recommendation}
 
 
+def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+    """Informs the reviewer; never changes the score or the route."""
+    if not deps.check_bias:
+        return {}
+    app_id = state["application_id"]
+    try:
+        check = bias_check(
+            state["anonymized_text"],
+            ParsedCV.model_validate(state["parsed"]),
+            Rubric.model_validate(state["rubric"]),
+            MatchResult.model_validate(state["match"]),
+            model=deps.reason_model,
+            tracker=deps.tracker,
+        )
+    except LLMOutputError as exc:
+        # The score itself is fine; a check that could not run must not lose it.
+        deps.store.audit("agent:bias", "bias_check_failed", app_id, {"error": type(exc).__name__})
+        return {}
+    data = check.model_dump()
+    deps.store.save_bias_check(app_id, data)
+    deps.store.audit("agent:bias", "bias_check", app_id, summary(check))
+    return {"bias": data}
+
+
 def apply_decision(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     """Turn a reviewer's choice on review_* actions into the next route. Dismissing a flagged
     CV (status rejected) ends it as rejected without drafting any email."""
@@ -207,6 +234,7 @@ def build_graph(
     g.add_node("parse", partial(parse_node, deps=deps))
     g.add_node("anonymize", partial(anonymize_node, deps=deps))
     g.add_node("match", partial(match_node, deps=deps))
+    g.add_node("bias_check", partial(bias_check_node, deps=deps))
     g.add_node("scheduler", partial(scheduler_node, deps=deps))
     g.add_node("writer_invite", partial(write_email, deps=deps, kind="invite"))
     g.add_node("writer_reject", partial(write_email, deps=deps, kind="reject"))
@@ -221,8 +249,9 @@ def build_graph(
     g.add_edge("parse", "anonymize")
     g.add_edge("anonymize", "match")
 
-    # A scored CV: invite, reject, or straight to the reviewer.
-    g.add_conditional_edges("match", after_match)
+    # A scored CV: bias check, then invite, reject, or straight to the reviewer.
+    g.add_edge("match", "bias_check")
+    g.add_conditional_edges("bias_check", after_match)
     g.add_edge("scheduler", "writer_invite")
     g.add_edge("writer_invite", "prepare_approval")
     g.add_edge("writer_reject", "prepare_approval")

@@ -61,6 +61,8 @@ def test_pipeline_detail_and_metrics(env: dict[str, Any]) -> None:  # noqa: F811
 
     m = client.get("/metrics").json()
     assert m["applications"] >= 2 and m["injection_flagged"] >= 1
+    assert d["score"]["bias_check"]["checks"]
+    assert m["bias"]["checked"] >= 1 and m["bias"]["warnings"] == 0
 
 
 def test_upload_saves_by_hash_and_queues(

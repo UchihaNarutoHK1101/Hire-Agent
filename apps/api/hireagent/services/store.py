@@ -71,6 +71,17 @@ class SqlStore:
                 )
             )
 
+    def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None:
+        """On the score it is about: the latest one of the application."""
+        with self._session() as s, s.begin():
+            score = s.scalars(
+                select(Score)
+                .where(Score.application_id == uuid.UUID(application_id))
+                .order_by(Score.created_at.desc())
+                .limit(1)
+            ).one()
+            score.bias_check = check
+
     def save_draft(self, application_id: str, draft: EmailDraftSchema) -> str:
         with self._session() as s, s.begin():
             row = EmailDraft(
