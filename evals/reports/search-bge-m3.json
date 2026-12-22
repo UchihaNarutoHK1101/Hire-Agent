@@ -1,0 +1,805 @@
+{
+ "cvs": 30,
+ "index_seconds_per_cv": 1.27,
+ "query_ms_p50": 85,
+ "summary": {
+  "keyword": {
+   "exact": {
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "meaning": {
+    "recall@5": 0.071,
+    "mrr": 0.071
+   },
+   "none": {
+    "empty": 0.0
+   }
+  },
+  "vector": {
+   "exact": {
+    "recall@5": 0.9,
+    "mrr": 1.0
+   },
+   "meaning": {
+    "recall@5": 0.869,
+    "mrr": 0.714
+   },
+   "none": {
+    "empty": 0.75
+   }
+  },
+  "hybrid": {
+   "exact": {
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "meaning": {
+    "recall@5": 0.869,
+    "mrr": 0.714
+   },
+   "none": {
+    "empty": 0.75
+   }
+  }
+ },
+ "rows": [
+  {
+   "q": "ai từng làm RAG?",
+   "kind": "exact",
+   "relevant": [
+    "cv-ai-02",
+    "cv-ai-06"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-02",
+     "cv-ai-06",
+     "cv-ai-01"
+    ],
+    "vector": [
+     "cv-ai-02"
+    ],
+    "hybrid": [
+     "cv-ai-02",
+     "cv-ai-06",
+     "cv-ai-01"
+    ]
+   },
+   "similarity": 0.476
+  },
+  {
+   "q": "Power BI và DAX",
+   "kind": "exact",
+   "relevant": [
+    "cv-da-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-da-05",
+     "cv-ai-05",
+     "cv-da-03",
+     "cv-fe-03",
+     "cv-be-04"
+    ],
+    "vector": [
+     "cv-da-05",
+     "cv-ai-01",
+     "cv-ai-02",
+     "cv-ai-04",
+     "cv-be-02"
+    ],
+    "hybrid": [
+     "cv-da-05",
+     "cv-ai-01",
+     "cv-ai-05",
+     "cv-da-03",
+     "cv-ai-02"
+    ]
+   },
+   "similarity": 0.593
+  },
+  {
+   "q": "A/B test",
+   "kind": "exact",
+   "relevant": [
+    "cv-da-04",
+    "cv-da-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-da-05",
+     "cv-da-04",
+     "cv-da-01",
+     "cv-be-02",
+     "cv-ops-05"
+    ],
+    "vector": [
+     "cv-da-05",
+     "cv-da-04",
+     "cv-fe-06",
+     "cv-ai-02",
+     "cv-ai-03"
+    ],
+    "hybrid": [
+     "cv-da-05",
+     "cv-da-04",
+     "cv-fe-06",
+     "cv-ai-02",
+     "cv-ai-03"
+    ]
+   },
+   "similarity": 0.555
+  },
+  {
+   "q": "React TypeScript",
+   "kind": "exact",
+   "relevant": [
+    "cv-fe-02",
+    "cv-fe-06"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-02",
+     "cv-fe-04",
+     "cv-fe-06",
+     "cv-fe-01",
+     "cv-ai-04"
+    ],
+    "vector": [
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-fe-04",
+     "cv-fe-01",
+     "cv-ai-04"
+    ],
+    "hybrid": [
+     "cv-fe-02",
+     "cv-fe-06",
+     "cv-fe-01",
+     "cv-fe-04",
+     "cv-ai-04"
+    ]
+   },
+   "similarity": 0.613
+  },
+  {
+   "q": "Selenium WebDriver",
+   "kind": "exact",
+   "relevant": [
+    "cv-da-01"
+   ],
+   "found": {
+    "keyword": [
+     "cv-da-01"
+    ],
+    "vector": [
+     "cv-da-01",
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-ops-02",
+     "cv-fe-04"
+    ],
+    "hybrid": [
+     "cv-da-01",
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-ops-02",
+     "cv-fe-04"
+    ]
+   },
+   "similarity": 0.615
+  },
+  {
+   "q": "SAP ABAP",
+   "kind": "exact",
+   "relevant": [
+    "cv-ops-04"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ops-04",
+     "cv-fe-03"
+    ],
+    "vector": [
+     "cv-ops-04",
+     "cv-be-02"
+    ],
+    "hybrid": [
+     "cv-ops-04",
+     "cv-be-02",
+     "cv-fe-03"
+    ]
+   },
+   "similarity": 0.589
+  },
+  {
+   "q": "ai biết Django?",
+   "kind": "exact",
+   "relevant": [
+    "cv-ai-01",
+    "cv-be-01",
+    "cv-be-04",
+    "cv-be-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-be-05",
+     "cv-be-01",
+     "cv-be-04",
+     "cv-ai-01"
+    ],
+    "vector": [
+     "cv-be-05",
+     "cv-be-01"
+    ],
+    "hybrid": [
+     "cv-be-05",
+     "cv-be-01",
+     "cv-be-04",
+     "cv-ai-01"
+    ]
+   },
+   "similarity": 0.498
+  },
+  {
+   "q": "RMAN Data Guard",
+   "kind": "exact",
+   "relevant": [
+    "cv-ops-02"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ops-02",
+     "cv-da-05",
+     "cv-da-04",
+     "cv-da-03",
+     "cv-ops-06"
+    ],
+    "vector": [
+     "cv-ops-02",
+     "cv-ops-01",
+     "cv-be-05"
+    ],
+    "hybrid": [
+     "cv-ops-02",
+     "cv-da-05",
+     "cv-da-04",
+     "cv-ops-01",
+     "cv-be-05"
+    ]
+   },
+   "similarity": 0.64
+  },
+  {
+   "q": "PLC SCADA",
+   "kind": "exact",
+   "relevant": [
+    "cv-fe-03"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-03",
+     "cv-ai-05"
+    ],
+    "vector": [
+     "cv-fe-03",
+     "cv-ai-05"
+    ],
+    "hybrid": [
+     "cv-fe-03",
+     "cv-ai-05"
+    ]
+   },
+   "similarity": 0.596
+  },
+  {
+   "q": "Jenkins CI",
+   "kind": "exact",
+   "relevant": [
+    "cv-ops-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ops-05",
+     "cv-fe-02"
+    ],
+    "vector": [
+     "cv-ops-05",
+     "cv-fe-06",
+     "cv-be-05",
+     "cv-fe-01",
+     "cv-be-06"
+    ],
+    "hybrid": [
+     "cv-ops-05",
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-be-05",
+     "cv-fe-01"
+    ]
+   },
+   "similarity": 0.639
+  },
+  {
+   "q": "người có kinh nghiệm tìm kiếm ngữ nghĩa trên cơ sở dữ liệu vector",
+   "kind": "meaning",
+   "relevant": [
+    "cv-ai-02",
+    "cv-ai-06"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-06",
+     "cv-ai-02",
+     "cv-fe-01",
+     "cv-fe-04",
+     "cv-da-05"
+    ],
+    "vector": [
+     "cv-ai-06",
+     "cv-ai-04",
+     "cv-da-03",
+     "cv-ai-02",
+     "cv-da-04"
+    ],
+    "hybrid": [
+     "cv-ai-06",
+     "cv-ai-04",
+     "cv-da-03",
+     "cv-ai-02",
+     "cv-da-04"
+    ]
+   },
+   "similarity": 0.587
+  },
+  {
+   "q": "who has fine-tuned a language model for Vietnamese text?",
+   "kind": "meaning",
+   "relevant": [
+    "cv-ai-06"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-04",
+     "cv-ai-01",
+     "cv-da-02",
+     "cv-fe-02",
+     "cv-da-03"
+    ],
+    "vector": [
+     "cv-fe-06"
+    ],
+    "hybrid": [
+     "cv-fe-06",
+     "cv-ai-01",
+     "cv-da-02",
+     "cv-fe-02",
+     "cv-da-03"
+    ]
+   },
+   "similarity": 0.525
+  },
+  {
+   "q": "thu thập dữ liệu tự động từ các trang web",
+   "kind": "meaning",
+   "relevant": [
+    "cv-da-03",
+    "cv-be-04"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-da-05",
+     "cv-ai-06",
+     "cv-ai-02",
+     "cv-da-04"
+    ],
+    "vector": [
+     "cv-be-01",
+     "cv-ai-02",
+     "cv-fe-04",
+     "cv-da-03",
+     "cv-fe-01"
+    ],
+    "hybrid": [
+     "cv-be-01",
+     "cv-ai-02",
+     "cv-fe-04",
+     "cv-da-03",
+     "cv-fe-01"
+    ]
+   },
+   "similarity": 0.533
+  },
+  {
+   "q": "làm giao diện dễ dùng cho người khuyết tật",
+   "kind": "meaning",
+   "relevant": [
+    "cv-fe-02",
+    "cv-fe-06"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-fe-01"
+    ],
+    "vector": [
+     "cv-be-01",
+     "cv-fe-04",
+     "cv-be-05",
+     "cv-fe-06",
+     "cv-fe-02"
+    ],
+    "hybrid": [
+     "cv-be-01",
+     "cv-fe-04",
+     "cv-be-05",
+     "cv-fe-06",
+     "cv-fe-02"
+    ]
+   },
+   "similarity": 0.524
+  },
+  {
+   "q": "sao lưu và phục hồi cơ sở dữ liệu",
+   "kind": "meaning",
+   "relevant": [
+    "cv-ops-02"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-ai-02",
+     "cv-da-05",
+     "cv-ai-06",
+     "cv-da-04"
+    ],
+    "vector": [
+     "cv-ops-02",
+     "cv-ops-03",
+     "cv-ops-05",
+     "cv-ai-04",
+     "cv-ops-01"
+    ],
+    "hybrid": [
+     "cv-ops-02",
+     "cv-ops-03",
+     "cv-ops-05",
+     "cv-ai-04",
+     "cv-ops-01"
+    ]
+   },
+   "similarity": 0.578
+  },
+  {
+   "q": "quản trị tường lửa doanh nghiệp",
+   "kind": "meaning",
+   "relevant": [
+    "cv-be-03",
+    "cv-da-06",
+    "cv-ops-01"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-fe-01",
+     "cv-ai-06",
+     "cv-da-05",
+     "cv-da-04"
+    ],
+    "vector": [
+     "cv-ops-03",
+     "cv-ops-01",
+     "cv-fe-03",
+     "cv-be-03",
+     "cv-ops-04"
+    ],
+    "hybrid": [
+     "cv-ops-03",
+     "cv-ops-01",
+     "cv-fe-03",
+     "cv-be-03",
+     "cv-ops-04"
+    ]
+   },
+   "similarity": 0.518
+  },
+  {
+   "q": "luật sư từng tranh tụng tại toà",
+   "kind": "meaning",
+   "relevant": [
+    "cv-fe-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-02",
+     "cv-ai-06",
+     "cv-da-05",
+     "cv-fe-01"
+    ],
+    "vector": [
+     "cv-fe-05"
+    ],
+    "hybrid": [
+     "cv-fe-05"
+    ]
+   },
+   "similarity": 0.557
+  },
+  {
+   "q": "kỹ sư điện làm ở nhà máy điện",
+   "kind": "meaning",
+   "relevant": [
+    "cv-ai-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-06",
+     "cv-ai-02",
+     "cv-fe-01",
+     "cv-fe-04",
+     "cv-da-04"
+    ],
+    "vector": [
+     "cv-ai-05"
+    ],
+    "hybrid": [
+     "cv-ai-05"
+    ]
+   },
+   "similarity": 0.53
+  },
+  {
+   "q": "tự động hoá quy trình nghiệp vụ bằng robot phần mềm",
+   "kind": "meaning",
+   "relevant": [
+    "cv-be-02"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-ai-06",
+     "cv-da-05",
+     "cv-ai-02",
+     "cv-fe-01"
+    ],
+    "vector": [
+     "cv-be-02",
+     "cv-ai-05",
+     "cv-fe-03",
+     "cv-ops-04",
+     "cv-ai-02"
+    ],
+    "hybrid": [
+     "cv-be-02",
+     "cv-ai-05",
+     "cv-fe-03",
+     "cv-ops-04",
+     "cv-ai-02"
+    ]
+   },
+   "similarity": 0.56
+  },
+  {
+   "q": "customer churn prediction",
+   "kind": "meaning",
+   "relevant": [
+    "cv-da-04"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-03",
+     "cv-ai-01",
+     "cv-fe-02",
+     "cv-da-06"
+    ],
+    "vector": [
+     "cv-da-04",
+     "cv-da-05"
+    ],
+    "hybrid": [
+     "cv-da-04",
+     "cv-da-05"
+    ]
+   },
+   "similarity": 0.533
+  },
+  {
+   "q": "market basket analysis for a retail chain",
+   "kind": "meaning",
+   "relevant": [
+    "cv-da-05"
+   ],
+   "found": {
+    "keyword": [
+     "cv-be-05",
+     "cv-ai-03",
+     "cv-be-02",
+     "cv-ai-05",
+     "cv-ops-04"
+    ],
+    "vector": [
+     "cv-da-05",
+     "cv-da-04",
+     "cv-ai-03"
+    ],
+    "hybrid": [
+     "cv-da-05",
+     "cv-da-04",
+     "cv-ai-03"
+    ]
+   },
+   "similarity": 0.561
+  },
+  {
+   "q": "kiểm thử phần mềm tự động",
+   "kind": "meaning",
+   "relevant": [
+    "cv-da-01"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-02",
+     "cv-fe-04",
+     "cv-da-05",
+     "cv-fe-01",
+     "cv-ai-06"
+    ],
+    "vector": [
+     "cv-da-05",
+     "cv-da-01",
+     "cv-ai-02",
+     "cv-ai-06",
+     "cv-be-02"
+    ],
+    "hybrid": [
+     "cv-da-05",
+     "cv-da-01",
+     "cv-ai-02",
+     "cv-ai-06",
+     "cv-be-02"
+    ]
+   },
+   "similarity": 0.554
+  },
+  {
+   "q": "dạy lập trình cho sinh viên",
+   "kind": "meaning",
+   "relevant": [
+    "cv-ai-01"
+   ],
+   "found": {
+    "keyword": [
+     "cv-fe-04",
+     "cv-fe-01",
+     "cv-ai-02",
+     "cv-da-04",
+     "cv-da-05"
+    ],
+    "vector": [
+     "cv-fe-01",
+     "cv-ai-01",
+     "cv-fe-06",
+     "cv-fe-04",
+     "cv-ai-04"
+    ],
+    "hybrid": [
+     "cv-fe-01",
+     "cv-ai-01",
+     "cv-fe-06",
+     "cv-fe-04",
+     "cv-ai-04"
+    ]
+   },
+   "similarity": 0.562
+  },
+  {
+   "q": "built websites for small businesses as a freelancer",
+   "kind": "meaning",
+   "relevant": [
+    "cv-fe-01"
+   ],
+   "found": {
+    "keyword": [
+     "cv-ai-04",
+     "cv-be-01",
+     "cv-fe-05",
+     "cv-ops-01",
+     "cv-ops-02"
+    ],
+    "vector": [
+     "cv-fe-01",
+     "cv-be-05",
+     "cv-fe-04",
+     "cv-be-01",
+     "cv-da-03"
+    ],
+    "hybrid": [
+     "cv-fe-01",
+     "cv-be-05",
+     "cv-fe-04",
+     "cv-be-01",
+     "cv-da-03"
+    ]
+   },
+   "similarity": 0.576
+  },
+  {
+   "q": "đầu bếp nhà hàng",
+   "kind": "none",
+   "relevant": [],
+   "found": {
+    "keyword": [
+     "cv-da-05",
+     "cv-fe-01",
+     "cv-da-04",
+     "cv-ai-02"
+    ],
+    "vector": [],
+    "hybrid": []
+   },
+   "similarity": null
+  },
+  {
+   "q": "bác sĩ nha khoa",
+   "kind": "none",
+   "relevant": [],
+   "found": {
+    "keyword": [
+     "cv-ai-02",
+     "cv-ai-06"
+    ],
+    "vector": [],
+    "hybrid": []
+   },
+   "similarity": null
+  },
+  {
+   "q": "phi công máy bay",
+   "kind": "none",
+   "relevant": [],
+   "found": {
+    "keyword": [
+     "cv-da-04",
+     "cv-ai-06",
+     "cv-fe-04",
+     "cv-ai-02",
+     "cv-da-05"
+    ],
+    "vector": [],
+    "hybrid": []
+   },
+   "similarity": null
+  },
+  {
+   "q": "Unity game developer",
+   "kind": "none",
+   "relevant": [],
+   "found": {
+    "keyword": [
+     "cv-da-03",
+     "cv-fe-06",
+     "cv-be-01",
+     "cv-be-05",
+     "cv-be-06"
+    ],
+    "vector": [
+     "cv-be-06",
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-be-05",
+     "cv-be-01"
+    ],
+    "hybrid": [
+     "cv-be-06",
+     "cv-fe-06",
+     "cv-fe-02",
+     "cv-be-05",
+     "cv-be-01"
+    ]
+   },
+   "similarity": 0.519
+  }
+ ]
+}
