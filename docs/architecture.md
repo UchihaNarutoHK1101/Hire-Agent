@@ -12,6 +12,7 @@ Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), th
 | `parse` | CV → `ParsedCV` (Pydantic). CV dạng ảnh: OCR bằng vision | parse |
 | `anonymize` | Thay tên, email, sđt, trường, năm sinh, giới tính trong văn bản | không |
 | `match` | Điểm 0–5 mỗi tiêu chí + trích dẫn; tổng có trọng số; shortlist / reject / review | reason |
+| `bias_check` | Tìm dấu vết giới tính, trường, tên còn sót; có thì chấm lại hai phiên bản đối nghịch và cảnh báo. Không đổi điểm hay luồng | reason, chỉ khi có dấu vết |
 | `scheduler` | Đề xuất khung giờ trống (MCP `calendar.find_slots`), chưa đặt lịch | không |
 | `writer_invite`, `writer_reject` | Soạn email | reason |
 | `prepare_approval`, `approval` | Tạo approval, `interrupt` chờ người duyệt | không |
