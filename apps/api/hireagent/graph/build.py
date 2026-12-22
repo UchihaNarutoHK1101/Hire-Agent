@@ -75,7 +75,13 @@ def guard_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             "decided_by": verdict.decided_by,
             "reason": verdict.reason,
             "signals": [
-                {"source": sg.source, "name": sg.name, "score": sg.score, "span": sg.span[:300]}
+                {
+                    "source": sg.source,
+                    "name": sg.name,
+                    "score": sg.score,
+                    "span": sg.span[:300],
+                    "decoded": sg.decoded and sg.decoded[:300],
+                }
                 for sg in verdict.signals[:20]
             ],
         },
