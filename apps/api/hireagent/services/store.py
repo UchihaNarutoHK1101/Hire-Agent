@@ -25,6 +25,8 @@ from hireagent.db.models import (
 )
 from hireagent.schemas.email import EmailDraft as EmailDraftSchema
 from hireagent.services.audit import write_audit
+from hireagent.services.embeddings import Embedder
+from hireagent.services.search import index_candidate
 
 
 class SqlStore:
@@ -52,6 +54,10 @@ class SqlStore:
             cand.full_name = cand.full_name or parsed.get("full_name")
             cand.email = cand.email or parsed.get("email")
             cand.phone = cand.phone or parsed.get("phone")
+
+    def save_index(self, application_id: str, text: str, embedder: Embedder | None) -> int:
+        with self._session() as s, s.begin():
+            return index_candidate(s, self._candidate(s, application_id).id, text, embedder)
 
     def save_score(self, application_id: str, match: dict[str, Any]) -> None:
         per_criterion = {

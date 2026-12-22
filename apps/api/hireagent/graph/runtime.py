@@ -14,6 +14,7 @@ from hireagent.db.session import SessionLocal
 from hireagent.graph.build import build_graph, postgres_checkpointer
 from hireagent.graph.deps import Deps
 from hireagent.graph.state import Decision, ScreeningState
+from hireagent.services.embeddings import default_embedder
 from hireagent.services.mcp_client import McpCalendar, McpOutbox
 from hireagent.services.store import SqlStore
 
@@ -23,6 +24,7 @@ def default_deps() -> Deps:
         store=SqlStore(SessionLocal),
         calendar=McpCalendar(),
         outbox=McpOutbox(),
+        embedder=default_embedder(),
     )
 
 

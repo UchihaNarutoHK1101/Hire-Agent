@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from hireagent.config import settings
 from hireagent.llm.health import is_connection_error, llm_problem, llm_status
-from hireagent.routers import applications, approvals, jobs, runs
+from hireagent.routers import applications, approvals, jobs, runs, search
 
 log = logging.getLogger("hireagent.api")
 
@@ -48,6 +48,7 @@ app.include_router(jobs.router)
 app.include_router(runs.router)
 app.include_router(approvals.router)
 app.include_router(applications.router)
+app.include_router(search.router)
 
 
 @app.get("/health")

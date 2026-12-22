@@ -143,6 +143,21 @@ class Candidate(Base):
     applications: Mapped[list["Application"]] = relationship(back_populates="candidate")
 
 
+class CandidateChunk(Base):
+    """One passage of an anonymised CV, for candidate search (services/search.py)."""
+
+    __tablename__ = "candidate_chunks"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidates.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    # Null when the embedding model was unavailable: still found by keyword.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+
+
 class Application(Base):
     __tablename__ = "applications"
 

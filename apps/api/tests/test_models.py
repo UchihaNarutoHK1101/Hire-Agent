@@ -11,10 +11,11 @@ EXPECTED_TABLES = {
     "email_drafts",
     "approvals",
     "audit_logs",
+    "candidate_chunks",
 }
 
 
-def test_eight_tables() -> None:
+def test_tables() -> None:
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 

@@ -1,0 +1,50 @@
+"""Index candidates for search: those screened before the feature existed, or while the
+embedding model was off.
+
+    uv run --package hireagent-api python scripts/index_candidates.py [--all]
+
+Only candidates with a parsed CV are indexed: they passed the Guard (or a reviewer cleared
+them), and the Anonymizer needs the parsed fields.
+"""
+
+from __future__ import annotations
+
+import argparse
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from hireagent.db.models import Candidate, CandidateChunk
+from hireagent.graph.nodes.anonymizer import anonymize
+from hireagent.schemas import ParsedCV
+from hireagent.services.embeddings import Embedder, default_embedder
+from hireagent.services.search import index_candidate
+
+
+def index_missing(session: Session, embedder: Embedder | None, everyone: bool = False) -> int:
+    q = select(Candidate).where(Candidate.parsed.is_not(None), Candidate.raw_text.is_not(None))
+    if not everyone:
+        done = select(CandidateChunk.id).where(
+            CandidateChunk.candidate_id == Candidate.id, CandidateChunk.embedding.is_not(None)
+        )
+        q = q.where(~done.exists())
+    candidates = session.scalars(q).all()
+    for cand in candidates:
+        text = anonymize(cand.raw_text or "", ParsedCV.model_validate(cand.parsed)).text
+        index_candidate(session, cand.id, text, embedder)
+        session.commit()
+    return len(candidates)
+
+
+def main() -> None:
+    from hireagent.db.session import SessionLocal
+
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--all", action="store_true", help="index again even if already indexed")
+    args = ap.parse_args()
+    with SessionLocal() as session:
+        print(f"indexed {index_missing(session, default_embedder(), args.all)} candidates")
+
+
+if __name__ == "__main__":
+    main()

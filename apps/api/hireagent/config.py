@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # Keep the model loaded between CVs and while a reviewer decides (Ollama default: 5m).
     ollama_keep_alive: str = "30m"
 
+    # Candidate search. Always on Ollama, so CV text stays local. Empty: keyword search only.
+    embedding_model: str = "bge-m3"
+    embedding_on_gpu: bool = False
+
     # Guard layer 2 (needs the `ml` dependency group). Empty string disables it.
     guard_classifier_model: str = "MinhNghia/Llama-Prompt-Guard-2-86M-vi"
 
