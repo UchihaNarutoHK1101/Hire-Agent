@@ -28,6 +28,7 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 - **Chấm điểm có bằng chứng.** Matcher chấm 0–5 cho từng tiêu chí. Mỗi điểm phải kèm câu trích nguyên văn từ CV; trích dẫn không có trong CV thì bị loại và Matcher phải chấm lại.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch.
 - **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email và chọn khung giờ trước khi gửi.
+- **Tìm ứng viên bằng câu hỏi.** "ai từng làm RAG?" trả về ứng viên kèm đoạn trích từ CV. Kết hợp tìm theo nghĩa (bge-m3 + pgvector, hỏi tiếng Việt ra CV tiếng Anh) và theo tên riêng (full-text). Chỉ lập chỉ mục văn bản đã qua Guard và ẩn danh. Xem [cách làm và số đo](docs/semantic-search.md).
 - **MCP server riêng** cho ATS, Calendar và Gmail. Tool gửi thư tự kiểm tra lại approval trong DB. Backend mặc định là `mock`; backend `google` chỉ tạo **draft** Gmail, không bao giờ gửi thẳng.
 - **Chấm hàng loạt có thể chạy lại.** Worker ARQ chấm từng CV một, chống trùng bằng SHA-256 của file. CV lỗi giữa chừng (ví dụ Ollama tắt) chạy tiếp từ đúng bước hỏng.
 - **Audit log chỉ ghi thêm**, có trigger trong DB chặn UPDATE và DELETE. Mọi bước của agent và người duyệt đều có dòng lịch sử.
@@ -41,7 +42,8 @@ flowchart LR
     guard -- nghi tấn công --> approval
     guard -- sạch --> parse[parse<br/>LLM: CV có cấu trúc]
     parse --> anonymize[anonymize<br/>ẩn PII]
-    anonymize --> match{match<br/>LLM: điểm + bằng chứng}
+    anonymize --> index[index<br/>đoạn trích + embedding]
+    index --> match{match<br/>LLM: điểm + bằng chứng}
     match -- shortlist --> scheduler[scheduler<br/>tìm khung giờ] --> invite[writer<br/>thư mời]
     match -- reject --> reject[writer<br/>thư từ chối]
     match -- phân vân --> approval
@@ -74,6 +76,7 @@ Chi tiết các quyết định thiết kế: [docs/tradeoffs.md](docs/tradeoffs
 ```bash
 # 1. Tải model (~6,6 GB). Máy yếu: qwen3.5:4b (~3,4 GB) rồi sửa LLM_MODEL_* trong .env
 ollama pull qwen3.5:9b
+ollama pull bge-m3                # tìm ứng viên (~1,2 GB); bỏ qua thì chỉ tìm được theo từ khoá
 
 # 2. Lấy code và tạo file .env
 git clone https://github.com/uchihanarutohk1101/hire-agent.git

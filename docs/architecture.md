@@ -11,6 +11,7 @@ Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), th
 | `guard` | Regex + classifier (tuỳ chọn) + LLM judge cho vùng nghi ngờ. Gắn cờ thì sang `prepare_approval` | chỉ judge |
 | `parse` | CV → `ParsedCV` (Pydantic). CV dạng ảnh: OCR bằng vision | parse |
 | `anonymize` | Thay tên, email, sđt, trường, năm sinh, giới tính trong văn bản | không |
+| `index` | Cắt văn bản đã ẩn danh thành đoạn, tạo embedding để tìm ứng viên. Lỗi model thì vẫn chấm tiếp | embedding |
 | `match` | Điểm 0–5 mỗi tiêu chí + trích dẫn; tổng có trọng số; shortlist / reject / review | reason |
 | `scheduler` | Đề xuất khung giờ trống (MCP `calendar.find_slots`), chưa đặt lịch | không |
 | `writer_invite`, `writer_reject` | Soạn email | reason |

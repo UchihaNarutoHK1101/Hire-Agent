@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useHydrated } from "@/lib/hydrated";
 import { setReviewer, useReviewer } from "@/lib/reviewer";
-import { BriefcaseIcon, ChartIcon, InboxIcon, ShieldIcon, UserIcon } from "./icons";
+import { BriefcaseIcon, ChartIcon, InboxIcon, SearchIcon, ShieldIcon, UserIcon } from "./icons";
 
 export function usePendingApprovals() {
   // Shared with the approvals page and the alert toasts (same key, one request).
@@ -27,6 +27,7 @@ export function Sidebar() {
   const links = [
     { href: "/jobs", label: "Vị trí tuyển", icon: BriefcaseIcon, count: 0 },
     { href: "/approvals", label: "Hàng chờ duyệt", icon: InboxIcon, count: data.length },
+    { href: "/search", label: "Tìm ứng viên", icon: SearchIcon, count: 0 },
     { href: "/metrics", label: "Số liệu", icon: ChartIcon, count: 0 },
   ];
   return (
