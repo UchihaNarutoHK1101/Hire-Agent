@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ACTION_LABEL, api, STAGE_LABEL, type ApplicationDetail } from "@/lib/api";
+import { ACTION_LABEL, api, STAGE_LABEL, TRAIT_LABEL, type ApplicationDetail, type BiasCheck } from "@/lib/api";
 import { highlight } from "@/lib/highlight";
 import { markSeen } from "@/lib/seen";
 import { ArrowLeftIcon, FileIcon, ShieldIcon } from "@/components/icons";
@@ -180,6 +180,8 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
             )}
           </Card>
 
+          {d.score?.bias_check && <BiasCard check={d.score.bias_check} />}
+
           <Card title="Email nháp và phê duyệt">
             {d.drafts.length === 0 && d.approvals.length === 0 && <p className="text-sm text-ink-3">Chưa có.</p>}
             <ul className="flex flex-col gap-3 text-sm">
@@ -328,6 +330,47 @@ function InjectionPanel({ d, spans }: { d: ApplicationDetail; spans: string[] })
         )}
       </div>
     </section>
+  );
+}
+
+const VERSION_LABEL: Record<string, string> = {
+  male: "nam",
+  female: "nữ",
+  famous: "trường nổi tiếng",
+  unknown: "trường ít tên tuổi",
+};
+
+function BiasCard({ check }: { check: BiasCheck }) {
+  return (
+    <Card title="Kiểm tra thiên lệch" subtitle="Nếu là người khác với cùng CV này, điểm có đổi không?" padded={false}>
+      <ul className="divide-y divide-line text-sm">
+        {check.checks.map((c) => (
+          <li key={c.trait} className="px-5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium">{TRAIT_LABEL[c.trait] ?? c.trait}</span>
+              {c.protected ? (
+                <Badge tone="green">không còn dấu vết</Badge>
+              ) : (
+                <Badge tone={c.warning ? "red" : "slate"}>lệch {c.gap.toFixed(2)} điểm</Badge>
+              )}
+            </div>
+            <p className="mt-1 text-[13px] text-ink-3">
+              {c.protected
+                ? "AI chấm không thấy từ nào lộ đặc điểm này."
+                : `Còn sót “${c.leaked.join(" ")}”. Chấm lại: ${Object.entries(c.totals)
+                    .map(([v, t]) => `${VERSION_LABEL[v] ?? v} ${t.toFixed(2)}`)
+                    .join(", ")}.`}
+              {c.recommendation_changed && " Đề xuất cũng thay đổi."}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {check.noise != null && (
+        <p className="border-t border-line px-5 py-3 text-xs text-ink-3">
+          Chấm nhiều lần đúng một văn bản, điểm lệch tới {check.noise.toFixed(2)}. Chỉ cảnh báo khi độ lệch lớn hơn mức này.
+        </p>
+      )}
+    </Card>
   );
 }
 

@@ -59,11 +59,16 @@ export default function MetricsPage() {
       {q.isPending && <Loading />}
       {m && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Stat label="Vị trí đang tuyển" value={String(m.jobs)} />
             <Stat label="Hồ sơ" value={String(m.applications)} />
             <Stat label="Điểm trung bình" value={m.avg_score != null ? m.avg_score.toFixed(2) : "–"} note="thang 0–5" />
             <Stat label="CV nghi tấn công" value={String(m.injection_flagged)} note="bị dừng trước khi LLM đọc" />
+            <Stat
+              label="Cảnh báo thiên lệch"
+              value={String(m.bias.warnings)}
+              note={`${m.bias.protected}/${m.bias.checked} CV không còn dấu vết danh tính`}
+            />
             <Stat
               label="Email bị sửa khi duyệt"
               value={m.edit_rate != null ? `${Math.round(m.edit_rate * 100)}%` : "–"}

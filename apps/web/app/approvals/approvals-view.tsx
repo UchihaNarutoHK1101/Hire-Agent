@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ACTION_LABEL, ApiError, api, type Approval, type Decision } from "@/lib/api";
+import { ACTION_LABEL, ApiError, api, TRAIT_LABEL, type Approval, type Decision } from "@/lib/api";
 import { useReviewer } from "@/lib/reviewer";
 import { ShieldIcon } from "@/components/icons";
 import { usePendingApprovals } from "@/components/nav";
@@ -55,6 +55,7 @@ function ApprovalCard({ a }: { a: Approval }) {
   // Review choices go on to parse, score or draft an email, which needs the LLM.
   const llmDown = useLlmDown();
   const needsLlm = busy || llmDown;
+  const biased = a.payload.bias?.checks.filter((c) => c.warning) ?? [];
   const note = comment || undefined;
 
   return (
@@ -89,6 +90,13 @@ function ApprovalCard({ a }: { a: Approval }) {
           CV có dấu hiệu tấn công prompt injection{a.payload.injection?.reason ? `: ${a.payload.injection.reason}` : ""}. Hệ
           thống đã dừng, chưa LLM nào đọc CV. Xem CV rồi chọn: báo nhầm thì <b>Bỏ cờ, chấm tiếp</b>; đúng là tấn
           công thì <b>Loại, không gửi email</b> (CV chuyển sang cột Từ chối) hoặc soạn thư từ chối để duyệt sau.
+        </p>
+      )}
+      {biased.length > 0 && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 ring-inset">
+          Điểm có thể bị ảnh hưởng bởi {biased.map((c) => (TRAIT_LABEL[c.trait] ?? c.trait).toLowerCase()).join(", ")}: chấm
+          lại với hồ sơ hoán đổi thì lệch tới {Math.max(...biased.map((c) => c.gap)).toFixed(2)} điểm. Hãy đọc CV trước khi quyết
+          định.
         </p>
       )}
       {a.action_type === "review_score" && (
