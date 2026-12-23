@@ -54,7 +54,12 @@ class SchemaFake(BaseChatModel):
 
 
 def match_draft(scores: list[int]) -> MatchDraft:
-    quotes = ["solid Python base", "scikit-learn, pandas", "Comfortable with Git", "OpenAI API"]
+    quotes = [
+        "Third-year IT student with a solid Python base",
+        "Trained gradient boosting on 20k listings",
+        "Comfortable with Git; limited Linux experience",
+        "Has used the OpenAI API in a hackathon",
+    ]
     return MatchDraft(
         scores=[
             MatchDraft.Item(criterion=c.name, score=s, evidence=[q] if s else [], reasoning="r")

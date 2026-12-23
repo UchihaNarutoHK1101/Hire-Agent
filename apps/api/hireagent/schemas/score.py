@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field
 
 from hireagent.schemas.rubric import DEFAULT_SHORTLIST
 
+# Why a score looks higher than its evidence (guardrails/evidence.py).
+EvidenceWarning = Literal["short_quote", "skill_not_quoted", "suspect_text"]
+
 
 class CriterionScore(BaseModel):
     criterion: str
@@ -13,6 +16,7 @@ class CriterionScore(BaseModel):
     evidence: list[str] = Field(description="Verbatim quotes from the CV")
     reasoning: str
     evidence_valid: bool = True  # False when the model's quotes were not found in the CV
+    warnings: list[EvidenceWarning] = Field(default_factory=list)
 
 
 class ReviewedExample(BaseModel):
@@ -30,6 +34,8 @@ class MatchResult(BaseModel):
     total: float = Field(ge=0, le=5, description="Weighted mean of criterion scores")
     recommendation: Literal["shortlist", "review", "reject"]
     shortlist_threshold: float = DEFAULT_SHORTLIST  # the one in force when this was scored
+    # Must-have criteria with a warning: such a CV is never shortlisted without a person.
+    weak_evidence: list[str] = Field(default_factory=list)
     model: str
     prompt_version: str
 

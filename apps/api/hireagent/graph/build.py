@@ -142,6 +142,7 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         state["anonymized_text"],
         rubric,
         examples=examples,
+        suspect_spans=[s["span"] for s in state["injection"].get("signals", [])],
         model=deps.reason_model,
         tracker=deps.tracker,
         # Runs paused before HA-38 have no threshold in their state.
@@ -158,6 +159,7 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             "total": result.total,
             "recommendation": result.recommendation,
             "threshold": result.shortlist_threshold,
+            "weak_evidence": result.weak_evidence,
             "examples": [e.id for e in examples],
         },
     )

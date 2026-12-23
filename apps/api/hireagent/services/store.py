@@ -64,7 +64,7 @@ class SqlStore:
     def save_score(self, application_id: str, match: dict[str, Any]) -> None:
         per_criterion = {
             sc["criterion"]: {
-                k: sc[k] for k in ("score", "evidence", "reasoning", "evidence_valid")
+                k: sc[k] for k in ("score", "evidence", "reasoning", "evidence_valid", "warnings")
             }
             for sc in match["scores"]
         }

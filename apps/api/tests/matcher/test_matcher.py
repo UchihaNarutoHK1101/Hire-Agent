@@ -80,7 +80,7 @@ def test_match_with_valid_evidence() -> None:
     assert all(s.evidence_valid for s in result.scores)
     assert result.total == pytest.approx(4 * 0.375 + 3 * 0.25 + 3 * 0.25)
     assert result.recommendation == "review"
-    assert result.prompt_version == "matcher.v3"
+    assert result.prompt_version == "matcher.v4"
     user = str(fake.seen[0][1].content)
     assert "<cv_" in user and '"name": "Python backend"' in user
 

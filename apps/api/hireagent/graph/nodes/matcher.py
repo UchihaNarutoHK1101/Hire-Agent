@@ -13,7 +13,8 @@ from langchain_core.language_models import BaseChatModel
 
 from hireagent.config import Settings, settings
 from hireagent.guardrails.delimiters import escape_cv_text, wrap_cv
-from hireagent.guardrails.evidence import valid_quotes
+from hireagent.guardrails.evidence import evidence_warnings, valid_quotes
+from hireagent.guardrails.keywords import skill_terms
 from hireagent.llm import UsageTracker, load_prompt, model_name, structured_call
 from hireagent.schemas.rubric import DEFAULT_SHORTLIST, Rubric
 from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult, ReviewedExample
@@ -119,6 +120,7 @@ def match_cv(
     rubric: Rubric,
     *,
     examples: Sequence[ReviewedExample] = (),
+    suspect_spans: Sequence[str] = (),
     model: BaseChatModel | None = None,
     tracker: UsageTracker | None = None,
     thresholds: Thresholds = Thresholds(),
@@ -159,12 +161,27 @@ def match_cv(
             cfg=cfg,
         ).output
         scores, _ = _check(draft, rubric, anonymized_text)
+    skills = skill_terms(rubric)
+    for s in scores:
+        s.warnings = evidence_warnings(
+            s.score,
+            s.evidence,
+            s.reasoning,
+            anonymized_text,
+            skills=skills,
+            suspect_spans=suspect_spans,
+        )
+    must = {c.name for c in rubric.criteria if c.must_have}
+    weak_evidence = [s.criterion for s in scores if s.warnings and s.criterion in must]
     total, recommendation = recommend(scores, rubric, thresholds)
+    if weak_evidence and recommendation == "shortlist":
+        recommendation = "review"
     return MatchResult(
         scores=scores,
         total=total,
         recommendation=recommendation,
         shortlist_threshold=thresholds.shortlist,
+        weak_evidence=weak_evidence,
         model=model_name("reason", cfg),
         prompt_version=prompt.id,
     )
