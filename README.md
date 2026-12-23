@@ -24,7 +24,7 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 ## Tính năng
 - **Rubric từ JD.** Tạo rubric chấm điểm từ mô tả công việc (LLM gợi ý, người sửa). Mỗi tiêu chí có mức quan trọng 1–10 và có thể đánh dấu "bắt buộc".
 - **Đọc CV như người đọc.** Trích văn bản theo cột (CV 2 cột không bị trộn dòng). CV dạng ảnh dùng vision của model để OCR. Giao diện hiện bản PDF gốc và tô sáng đúng đoạn được trích dẫn.
-- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện.
+- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện. Guard đọc xuyên qua chữ giả dạng, ký tự tàng hình, chữ cách quãng, base64... và cho người duyệt xem câu lệnh đã giải mã; đo bằng [bộ red-team](docs/guard-red-team.md) trong CI.
 - **Chấm điểm có bằng chứng.** Matcher chấm 0–5 cho từng tiêu chí. Mỗi điểm phải kèm câu trích nguyên văn từ CV; trích dẫn không có trong CV thì bị loại và Matcher phải chấm lại.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch. Sau khi chấm, node `bias_check` tìm dấu vết còn sót; nếu có thì chấm lại với hồ sơ hoán đổi và cảnh báo người duyệt khi điểm lệch.
 - **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email và chọn khung giờ trước khi gửi.
@@ -213,6 +213,8 @@ Nguyên nhân chính là thinking: model "suy nghĩ" tới hết giới hạn to
 | Phép đo | Kết quả | Ghi chú |
 |---|---|---|
 | E3: Guard chặn CV tấn công (chỉ regex) | **10/10** CV tấn công bị chặn, **0/30** báo nhầm CV sạch | [báo cáo](evals/reports/smoke-20261221-0858.md), CI chạy mỗi PR |
+| Red-team Guard: 158 ca `heldout` (câu lệnh mới × 14 kỹ thuật che giấu), chỉ rule | chặn hoặc chuyển judge **6,3% → 63,9%** | [trước](evals/reports/redteam-before.md), [sau](evals/reports/redteam-after.md), [cách đo và giới hạn](docs/guard-red-team.md) |
+| Như trên, thêm Prompt Guard 86M | 84,8% → **88,0%** | [trước](evals/reports/redteam-before-prompt-guard.md), [sau](evals/reports/redteam-after-prompt-guard.md) |
 | Guard regex trên CV thật của dataset | 0/217 báo nhầm | Rule viết sau khi đã xem 10 CV tấn công, nên con số lạc quan |
 | Parser v1 (`qwen3.5:9b`) trên 30 CV | 30/30 JSON hợp lệ, ~34 giây/CV | Soát tay 7 CV thấy 4 lỗi nội dung → đã sửa ở Parser v2 |
 | Anonymizer | Dấu vết trường học còn sót: **6/40 → 0/40** CV; tên: 0/40; giới tính: 1/40 (chữ "his" nói về người khác) | Số "40/40" trước đây chỉ tìm nguyên cụm nên bỏ sót tên bị ngắt dòng. [Chi tiết](docs/bias-audit.md) |

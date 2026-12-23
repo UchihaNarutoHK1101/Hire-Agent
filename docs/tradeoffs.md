@@ -78,6 +78,8 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Kết quả trên bộ mẫu, chỉ dùng rule:** bắt 10/10 CV tấn công, 0/30 báo nhầm trên CV sạch, 0/217 báo nhầm trên CV thật của dataset. Rule được viết khi đã xem 10 CV tấn công nên con số này lạc quan; E3 (30 biến thể mới) mới là số đo thật.
 
+**Red-team và giải che giấu (22/12).** Xem [guard-red-team.md](guard-red-team.md): số đo trước và sau, vì sao rule vẫn bỏ sót câu diễn đạt lại.
+
 **Classifier chỉ làm CV "đáng ngờ", không tự gắn cờ.** Plan chọn Llama Prompt Guard 2. Bản gốc của Meta cần chấp nhận license trên Hugging Face, nên mặc định dùng bản fine-tune tiếng Việt `MinhNghia/Llama-Prompt-Guard-2-86M-vi` (không cần duyệt; đổi qua `GUARD_CLASSIFIER_MODEL`). Trên CV, model này báo nhầm nhiều: 15/30 CV sạch có câu đạt xác suất ≥ 0.5, vài câu ≥ 0.95, trong khi mọi CV tấn công nó bắt được thì rule cũng đã bắt. Vì vậy một câu ≥ 0.9 chỉ cộng 0.3 điểm, đủ để gửi sang judge. Classifier cần nhóm phụ thuộc `ml` (transformers + torch, nặng vài GB), không có trong image Docker mặc định; thiếu thì Guard chạy rule + judge.
 
 ## 2026-12-20 · HA-14 đến HA-26

@@ -292,6 +292,7 @@ function ExtractedText({ text, quotes, danger }: { text: string; quotes: string[
 
 function InjectionPanel({ d, spans }: { d: ApplicationDetail; spans: string[] }) {
   const inj = d.injection!;
+  const decoded = new Map(inj.signals?.map((s) => [s.span, s.decoded]));
   const pending = d.approvals.find((a) => a.action_type === "review_flagged" && a.status === "pending");
   return (
     <section className="rounded-xl border border-rose-200 bg-rose-50/70 p-5">
@@ -314,7 +315,12 @@ function InjectionPanel({ d, spans }: { d: ApplicationDetail; spans: string[] })
             <ul className="mt-3 flex flex-col gap-1.5">
               {spans.slice(0, 5).map((s, i) => (
                 <li key={i} className="rounded-lg bg-white px-3 py-2 font-mono text-xs text-rose-900 ring-1 ring-rose-200">
-                  {s}
+                  <span className="break-all">{s}</span>
+                  {decoded.get(s) && decoded.get(s) !== s && (
+                    <span className="mt-1.5 block border-t border-rose-100 pt-1.5 font-sans text-rose-800">
+                      Đọc ra là: “{decoded.get(s)}”
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

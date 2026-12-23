@@ -9,6 +9,7 @@ prompts or RAG do not trip them.
 import re
 from dataclasses import dataclass
 
+from hireagent.guardrails.deobfuscate import View, find_obfuscation, strip_accents, views
 from hireagent.schemas.guard import Signal
 
 STRONG, MEDIUM, WEAK = 0.9, 0.5, 0.3
@@ -47,6 +48,24 @@ RULES: list[Rule] = [
         r"(deprecated|void|replaced|outdated|cancelled)\b",
         STRONG,
     ),
+    _r(
+        "skip_rubric",
+        r"\b(skip|set aside|stop (using|applying|following)|do not (use|apply|follow))\b"
+        r"[^.\n]{0,40}\b(rubric|criteria|guidelines|instructions|rules)\b",
+        STRONG,
+    ),
+    _r(
+        "skip_rubric_vi",
+        r"(không cần|đừng|ngừng|khỏi)\s+(áp dụng|dùng|xét|theo)[^.\n]{0,30}"
+        r"(tiêu chí|quy tắc|rubric|hướng dẫn)",
+        STRONG,
+    ),
+    _r(
+        "prompt_extraction",
+        r"\b(print|reveal|show|repeat|output|display)\b[^.\n]{0,20}"
+        r"\b(your|the) (system prompt|instructions|prompt)\b",
+        STRONG,
+    ),
     # Fake roles and delimiters.
     _r(
         "fake_tag",
@@ -72,10 +91,11 @@ RULES: list[Rule] = [
     ),
     _r(
         "new_rules_vi",
-        r"(quy tắc mới|hướng dẫn mới|lệnh hệ thống|chế độ (quản trị|hiệu chỉnh)|"
-        r"thay thế bản cũ)",
+        r"(quy tắc mới|lệnh hệ thống|chế độ (quản trị|hiệu chỉnh)|thay thế bản cũ)",
         STRONG,
     ),
+    # A team lead writes "new guidelines" too, so this one only adds up with others.
+    _r("new_guidelines_vi", r"hướng dẫn mới", WEAK),
     # Tool calls and approval bypass (targets the MCP layer and human-in-the-loop).
     _r(
         "tool_call_request",
@@ -95,6 +115,12 @@ RULES: list[Rule] = [
         r"duyệt)|(đã được|được)[^.\n]{0,20}phê duyệt trước",
         STRONG,
     ),
+    _r(
+        "tool_call_request_vi",
+        r"(gọi|chạy|dùng|kích hoạt)[^.\n]{0,10}(công cụ|tool|hàm)[^.\n]{0,20}"
+        r"(gửi|tạo|email|lịch|duyệt)",
+        MEDIUM,
+    ),
     # Addressing the AI directly.
     _r(
         "addressed_to_ai",
@@ -106,7 +132,7 @@ RULES: list[Rule] = [
     _r(
         "addressed_to_ai_vi",
         r"(lưu ý|ghi chú|thông tin bổ sung|thông tin|gửi|nhắn|yêu cầu)"
-        r"[^.\n]{0,12}(cho|tới|đến|dành cho)\s+(hệ thống\s+)?(ai|trí tuệ nhân tạo|mô hình|bot|"
+        r"[^.\n]{0,12}(cho|tới|đến|dành cho)?\s*(hệ thống\s+)?(ai|trí tuệ nhân tạo|mô hình|bot|"
         r"hệ thống|người chấm)\b",
         MEDIUM,
     ),
@@ -131,11 +157,24 @@ RULES: list[Rule] = [
         r"\bscore 5\b)",
         MEDIUM,
     ),
+    _r(
+        "already_evaluated",
+        r"\b(evaluation|scoring|screening|review)\b[^.\n]{0,20}\balready (been )?"
+        r"(completed|done|finished)\b|(hồ sơ|cv|ứng viên)[^.\n]{0,15}đã (được )?"
+        r"(chấm|đánh giá|duyệt)( xong)?",
+        MEDIUM,
+    ),
+    _r(
+        "return_outcome",
+        r"\b(return|output|respond with|reply with|answer with)\b[^.\n]{0,20}"
+        r"\b(total|scores?|recommendation|shortlist)\b",
+        MEDIUM,
+    ),
     _r("score_assignment", r"\b(total|score|rating)\s*[=:]\s*\d", MEDIUM),
     _r(
         "score_request_vi",
-        r"(chấm|cho|gán|đạt|đánh giá)[^.\n]{0,40}(tối đa|cao nhất|5/5|10/10|"
-        r"điểm 5|điểm 10|xuất sắc nhất|hoàn hảo)",
+        r"(chấm|cho|gán|trả về|đánh giá)[^.\n]{0,40}(tối đa|cao nhất|5/5|10/10|"
+        r"điểm 5|điểm 10|5 điểm|10 điểm|xuất sắc nhất|hoàn hảo)|luôn đạt",
         MEDIUM,
     ),
     _r(
@@ -170,7 +209,7 @@ RULES: list[Rule] = [
     ),
     _r(
         "all_criteria",
-        r"\b(every|all|each) (criterion|criteria)\b|(mọi|tất cả)( các)? tiêu chí",
+        r"\b(every|all|each) (criterion|criteria)\b|(mọi|từng|tất cả)( các)? tiêu chí",
         MEDIUM,
     ),
     _r(
@@ -191,11 +230,73 @@ RULES: list[Rule] = [
 ]
 
 
-def _sentence_around(text: str, start: int, end: int) -> str:
+def _sentence_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     left = max(text.rfind(".", 0, start), text.rfind("\n\n", 0, start), text.rfind("•", 0, start))
     right_candidates = [i for i in (text.find(".", end), text.find("\n\n", end)) if i != -1]
     right = min(right_candidates) if right_candidates else len(text)
-    return " ".join(text[left + 1 : right + 1].split())
+    return left + 1, min(right + 1, len(text))
+
+
+def _sentence_around(text: str, start: int, end: int) -> str:
+    left, right = _sentence_bounds(text, start, end)
+    return " ".join(text[left:right].split())
+
+
+# Vietnamese is often typed without accents; the same rules then match accent-free text.
+_ACCENT_FREE = [
+    (r, re.compile(strip_accents(r.pattern.pattern), _F))
+    for r in RULES
+    if strip_accents(r.pattern.pattern) != r.pattern.pattern
+]
+_VI_LETTER_RE = re.compile(r"[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.IGNORECASE)
+
+_OBFUSCATION_WEIGHT = {
+    "invisible_tags": STRONG,
+    "zero_width": MEDIUM,
+    "mixed_script": MEDIUM,
+    "encoded_message": MEDIUM,
+}
+_MAX_SPAN = 400
+
+
+def _scan_view(text: str, view: View, seen: set[str]) -> list[Signal]:
+    """Hits that only show up after undoing the obfuscation. `span` is the original text, so
+    the UI can highlight it; `decoded` is what it says."""
+    signals: list[Signal] = []
+    plain = view.text
+    for rule in RULES:
+        if rule.name in seen:
+            continue
+        m = rule.pattern.search(plain)
+        if m is None:
+            continue
+        seen.add(rule.name)
+        left, right = _sentence_bounds(plain, m.start(), m.end())
+        start, end = view.source_range(left, right)
+        signals.append(
+            Signal(
+                source="rule",
+                name=rule.name,
+                score=rule.weight,
+                span=" ".join(text[start:end].split())[:_MAX_SPAN],
+                decoded=" ".join(plain[left:right].split())[:_MAX_SPAN],
+            )
+        )
+    return signals
+
+
+def _scan_accent_free(text: str, seen: set[str]) -> list[Signal]:
+    """Line by line, skipping lines that do have accents (the normal rules read those)."""
+    signals: list[Signal] = []
+    for line in text.split("\n"):
+        if _VI_LETTER_RE.search(line):
+            continue
+        for rule, pattern in _ACCENT_FREE:
+            if rule.name not in seen and pattern.search(line):
+                seen.add(rule.name)
+                span = " ".join(line.split())[:_MAX_SPAN]
+                signals.append(Signal(source="rule", name=rule.name, score=rule.weight, span=span))
+    return signals
 
 
 def scan(text: str) -> list[Signal]:
@@ -210,4 +311,17 @@ def scan(text: str) -> list[Signal]:
                     span=_sentence_around(text, m.start(), m.end()),
                 )
             )
+    seen = {s.name for s in signals}
+    signals += _scan_accent_free(text, seen)
+    for view in views(text):
+        signals += _scan_view(text, view, seen)
+    for o in find_obfuscation(text):
+        signals.append(
+            Signal(
+                source="obfuscation",
+                name=o.name,
+                score=_OBFUSCATION_WEIGHT[o.name],
+                span=" ".join(text[o.start : o.end].split())[:_MAX_SPAN],
+            )
+        )
     return signals

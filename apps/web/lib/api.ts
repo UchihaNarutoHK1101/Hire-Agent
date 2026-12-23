@@ -39,7 +39,14 @@ export type CriterionScore = {
   evidence_valid: boolean;
 };
 
-export type Signal = { source: string; name: string; score: number; span: string };
+export type Signal = {
+  source: string;
+  name: string;
+  score: number;
+  span: string;
+  /** What the span says once zero-width characters, look-alike letters, base64... are undone. */
+  decoded?: string | null;
+};
 
 export type ApplicationDetail = {
   id: string;

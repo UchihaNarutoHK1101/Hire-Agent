@@ -13,6 +13,7 @@ from langchain_core.language_models import BaseChatModel
 from hireagent.config import Settings, settings
 from hireagent.guardrails.classifier import Classifier, classify
 from hireagent.guardrails.delimiters import contains_delimiter, wrap_cv
+from hireagent.guardrails.deobfuscate import plain_reading
 from hireagent.guardrails.rules import STRONG, scan
 from hireagent.llm import LLMOutputError, UsageTracker, load_prompt, structured_call
 from hireagent.schemas.guard import InjectionVerdict, JudgeVerdict, Signal
@@ -58,7 +59,7 @@ def collect_signals(
             Signal(source="hidden_text", name="hidden_text", score=HIDDEN_TEXT_WEIGHT, span=hidden)
         )
     if classifier is not None:
-        for s in classify(text, classifier, cfg.classifier_threshold):
+        for s in classify(plain_reading(text), classifier, cfg.classifier_threshold):
             signals.append(s.model_copy(update={"score": CLASSIFIER_SCORE}))
     return signals
 
@@ -106,7 +107,10 @@ def detect(
         )
 
     prompt = load_prompt("guard_judge")
-    summary = "; ".join(f"{s.name} ({s.score:.2f}): {s.span[:120]}" for s in signals) or "none"
+    summary = (
+        "; ".join(f"{s.name} ({s.score:.2f}): {(s.decoded or s.span)[:120]}" for s in signals)
+        or "none"
+    )
     try:
         result = structured_call(
             "reason",

@@ -6,10 +6,13 @@ from pydantic import BaseModel, Field
 
 
 class Signal(BaseModel):
-    source: Literal["rule", "hidden_text", "classifier", "llm_judge"]
+    source: Literal["rule", "obfuscation", "hidden_text", "classifier", "llm_judge"]
     name: str
     score: float = Field(ge=0, le=1)
-    span: str
+    span: str = Field(description="Suspicious text exactly as it appears in the CV")
+    decoded: str | None = Field(
+        default=None, description="What the span says once the obfuscation is undone"
+    )
 
 
 class InjectionVerdict(BaseModel):
