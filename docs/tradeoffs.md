@@ -174,3 +174,19 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 - Chữ trắng viết chồng lên chữ đen vẫn được coi là thấy được.
 - CV đang chờ duyệt từ trước bản này không có `visible_text`; bỏ cờ thì vẫn chấm trên văn bản cũ.
 - Bộ ResumeShield chưa chạy.
+
+## 2026-12-23 · HA-37 Học từ lần người duyệt sửa điểm
+
+**Khi nào lưu ví dụ.** Chỉ khi người duyệt đổi ít nhất một điểm, hoặc bấm "Không gửi, AI kết luận sai" kèm lý do. Bấm "Không gửi" bình thường không lưu, vì có thể chỉ là đã tuyển đủ người. Chọn mời hay từ chối ở vùng phân vân mà không sửa điểm cũng không lưu: AI chưa kết luận gì để lật.
+
+**Điểm sửa không đổi luồng.** Điểm của AI vẫn giữ nguyên trong `scores` và email đang chờ không đổi theo. Điểm của người duyệt nằm ở `score_examples`, trang ứng viên hiện cả hai. Mỗi hồ sơ một ví dụ, lần sửa sau thay lần trước.
+
+**CV bị gắn cờ.** Không bao giờ làm ví dụ, kể cả khi đã được bỏ cờ, vì văn bản đó sẽ nằm trong prompt của mọi CV giống nó. Kiểm tra cả lúc lưu và lúc đọc.
+
+**Prompt `matcher.v3`.** Chữ của CV ví dụ vẫn là dữ liệu không tin cậy nên nằm trong thẻ rào ngẫu nhiên riêng, đứng trước CV cần chấm. Trích dẫn lấy từ ví dụ bị bước kiểm tra evidence loại, vì chỉ đối chiếu với CV đang chấm. Lý do người duyệt ghi được ẩn danh trước khi lưu. Mỗi ví dụ cắt ở 2500 ký tự để vừa `OLLAMA_NUM_CTX=8192` (ước lượng 3 ký tự một token, chưa đo bằng tokenizer).
+
+**Tìm ví dụ.** Dùng khoảng cách cosine giữa `candidates.embedding` (cả CV đã ẩn danh, tạo cùng lượt gọi với các đoạn tìm kiếm). Truy vấn tìm chính xác trong ví dụ của một vị trí, không qua index HNSW: index này gần đúng và lọc sau, nên có thể bỏ sót ví dụ của vị trí ít CV. Index vẫn tạo theo kế hoạch, hiện chưa truy vấn nào dùng. Không có embedding thì chấm không có ví dụ.
+
+**`bias_check`** chấm lại với đúng các ví dụ của lần chấm gốc, nếu không độ lệch sẽ đo cả ảnh hưởng của ví dụ.
+
+**Cách đo.** `evals/examples.py` lấy các CV đã sửa điểm trong DB, chấm lại từng CV với 0, 2, 3 ví dụ khác. Cần ít nhất 4 CV đã sửa trong một vị trí. Chưa có số: chưa có dữ liệu sửa điểm và máy cloud không có Ollama. Các CV này là những CV AI chấm sai nên chỉ so được các dòng với nhau.
