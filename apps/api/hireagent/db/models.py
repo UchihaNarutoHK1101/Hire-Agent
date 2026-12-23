@@ -119,6 +119,8 @@ class Job(Base):
     jd_text: Mapped[str] = mapped_column(Text)
     # List of criteria {name, weight, description, must_have}.
     rubric: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    # Total needed to be shortlisted, calibrated from labels (HA-38). Null: DEFAULT_SHORTLIST.
+    shortlist_threshold: Mapped[float | None] = mapped_column(Float)
     status: Mapped[JobStatus] = mapped_column(
         _enum(JobStatus, "job_status"), default=JobStatus.DRAFT, server_default="draft"
     )
@@ -183,6 +185,8 @@ class Application(Base):
         default=ApplicationStage.NEW,
         server_default="new",
     )
+    # The recruiter's label for calibrating the job's threshold: worth an interview or not.
+    interview_label: Mapped[bool | None] = mapped_column(Boolean)
     # Links to the LangGraph checkpoint thread.
     thread_id: Mapped[str | None] = mapped_column(String(255), unique=True)
 
@@ -198,6 +202,7 @@ class Score(Base):
         ForeignKey("applications.id", ondelete="CASCADE"), index=True
     )
     total: Mapped[float] = mapped_column(Float)
+    shortlist_threshold: Mapped[float] = mapped_column(Float, server_default="3.5")
     # {criterion: {score, evidence, reasoning}}
     per_criterion: Mapped[dict[str, Any]] = mapped_column()
     model: Mapped[str] = mapped_column(String(128))

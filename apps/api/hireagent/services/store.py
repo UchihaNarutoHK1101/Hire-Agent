@@ -73,6 +73,7 @@ class SqlStore:
                 Score(
                     application_id=uuid.UUID(application_id),
                     total=match["total"],
+                    shortlist_threshold=match["shortlist_threshold"],
                     per_criterion=per_criterion,
                     model=match["model"],
                     prompt_version=match["prompt_version"],

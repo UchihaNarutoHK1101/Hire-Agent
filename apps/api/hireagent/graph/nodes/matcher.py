@@ -15,7 +15,7 @@ from hireagent.config import Settings, settings
 from hireagent.guardrails.delimiters import escape_cv_text, wrap_cv
 from hireagent.guardrails.evidence import valid_quotes
 from hireagent.llm import UsageTracker, load_prompt, model_name, structured_call
-from hireagent.schemas.rubric import Rubric
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST, Rubric
 from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult, ReviewedExample
 
 # Three examples of this size are ~2,500 tokens: with the CV, the rubric and the answer that
@@ -25,7 +25,7 @@ EXAMPLE_CHARS = 2500
 
 @dataclass(frozen=True)
 class Thresholds:
-    shortlist: float = 3.5
+    shortlist: float = DEFAULT_SHORTLIST
     reject: float = 2.0
     must_have_min: int = 2  # a must-have below this rejects
 
@@ -96,11 +96,17 @@ def _check(
     return scores, problems
 
 
-def recommend(scores: list[CriterionScore], rubric: Rubric, t: Thresholds) -> tuple[float, str]:
+def total_and_weak_must(
+    scores: list[CriterionScore], rubric: Rubric, must_have_min: int
+) -> tuple[float, bool]:
     weights = {c.name: c.weight for c in rubric.criteria}
     total = round(sum(s.score * weights.get(s.criterion, 0.0) for s in scores), 3)
     must = {c.name for c in rubric.criteria if c.must_have}
-    weak_must = any(s.score < t.must_have_min for s in scores if s.criterion in must)
+    return total, any(s.score < must_have_min for s in scores if s.criterion in must)
+
+
+def recommend(scores: list[CriterionScore], rubric: Rubric, t: Thresholds) -> tuple[float, str]:
+    total, weak_must = total_and_weak_must(scores, rubric, t.must_have_min)
     if total < t.reject or (weak_must and total < t.shortlist):
         return total, "reject"
     if total >= t.shortlist and not weak_must:
@@ -158,6 +164,7 @@ def match_cv(
         scores=scores,
         total=total,
         recommendation=recommendation,
+        shortlist_threshold=thresholds.shortlist,
         model=model_name("reason", cfg),
         prompt_version=prompt.id,
     )

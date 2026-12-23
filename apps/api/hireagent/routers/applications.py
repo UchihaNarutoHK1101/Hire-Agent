@@ -106,6 +106,7 @@ def get_application(
         if score is None
         else {
             "total": score.total,
+            "shortlist_threshold": score.shortlist_threshold,
             "per_criterion": score.per_criterion,
             "model": score.model,
             "prompt_version": score.prompt_version,

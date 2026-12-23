@@ -3,6 +3,8 @@
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 MIN_CRITERIA, MAX_CRITERIA = 4, 8
+# Total needed to be shortlisted, for a job whose level nobody has calibrated (HA-38).
+DEFAULT_SHORTLIST = 3.5
 
 
 class Criterion(BaseModel):

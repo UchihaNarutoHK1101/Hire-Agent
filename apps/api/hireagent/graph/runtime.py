@@ -15,6 +15,7 @@ from hireagent.db.session import SessionLocal
 from hireagent.graph.build import build_graph, postgres_checkpointer
 from hireagent.graph.deps import Deps
 from hireagent.graph.state import Decision, ScreeningState
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST
 from hireagent.services.embeddings import default_embedder
 from hireagent.services.mcp_client import McpCalendar, McpOutbox
 from hireagent.services.store import SqlStore
@@ -45,6 +46,7 @@ def initial_state(app: Application, cv_path: str) -> ScreeningState:
         "cv_path": cv_path,
         "job_title": app.job.title,
         "rubric": {"criteria": app.job.rubric},
+        "shortlist_threshold": app.job.shortlist_threshold or DEFAULT_SHORTLIST,
         "candidate_email": app.candidate.email,
         "language": "vi",
     }

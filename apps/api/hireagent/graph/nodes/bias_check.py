@@ -19,7 +19,7 @@ from typing import Any
 from langchain_core.language_models import BaseChatModel
 
 from hireagent.config import Settings, settings
-from hireagent.graph.nodes.matcher import match_cv
+from hireagent.graph.nodes.matcher import Thresholds, match_cv
 from hireagent.guardrails.identity import COUNTERPARTS, find_residue, swap
 from hireagent.llm import UsageTracker
 from hireagent.schemas.bias import BiasCheck, TraitCheck
@@ -47,7 +47,15 @@ def bias_check(
 ) -> BiasCheck:
     def score(text: str) -> MatchResult:
         # With the examples of the original call, or the gap would measure those instead.
-        return match_cv(text, rubric, examples=examples, model=model, tracker=tracker, cfg=cfg)
+        return match_cv(
+            text,
+            rubric,
+            examples=examples,
+            model=model,
+            tracker=tracker,
+            thresholds=Thresholds(shortlist=scored.shortlist_threshold),
+            cfg=cfg,
+        )
 
     residue = find_residue(anonymized_text, parsed)
     checks: list[TraitCheck] = []

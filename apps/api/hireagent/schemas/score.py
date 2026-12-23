@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST
+
 
 class CriterionScore(BaseModel):
     criterion: str
@@ -27,6 +29,7 @@ class MatchResult(BaseModel):
     scores: list[CriterionScore]
     total: float = Field(ge=0, le=5, description="Weighted mean of criterion scores")
     recommendation: Literal["shortlist", "review", "reject"]
+    shortlist_threshold: float = DEFAULT_SHORTLIST  # the one in force when this was scored
     model: str
     prompt_version: str
 

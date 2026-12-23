@@ -32,6 +32,7 @@ class ScreeningState(TypedDict, total=False):
     cv_path: str
     job_title: str
     rubric: dict[str, Any]
+    shortlist_threshold: float  # of the job when the run started, like the rubric
     candidate_email: str | None
     language: Literal["vi", "en"]
 

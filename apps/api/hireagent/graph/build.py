@@ -27,13 +27,14 @@ from hireagent.graph.nodes.anonymizer import anonymize
 from hireagent.graph.nodes.approval import approval_node, prepare_approval
 from hireagent.graph.nodes.bias_check import bias_check, summary
 from hireagent.graph.nodes.guard import guard_cv
-from hireagent.graph.nodes.matcher import match_cv
+from hireagent.graph.nodes.matcher import Thresholds, match_cv
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
 from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_email
 from hireagent.graph.state import ScreeningState
 from hireagent.llm import LLMOutputError
 from hireagent.schemas import MatchResult, ParsedCV, ReviewedExample, Rubric, Slot
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST
 from hireagent.services.audit import file_sha256
 from hireagent.services.embeddings import EmbeddingError
 from hireagent.services.pdf_text import ExtractedText
@@ -143,6 +144,8 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         examples=examples,
         model=deps.reason_model,
         tracker=deps.tracker,
+        # Runs paused before HA-38 have no threshold in their state.
+        thresholds=Thresholds(shortlist=state.get("shortlist_threshold", DEFAULT_SHORTLIST)),
     )
     data = result.model_dump()
     deps.store.save_score(state["application_id"], data)
@@ -154,6 +157,7 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         {
             "total": result.total,
             "recommendation": result.recommendation,
+            "threshold": result.shortlist_threshold,
             "examples": [e.id for e in examples],
         },
     )
