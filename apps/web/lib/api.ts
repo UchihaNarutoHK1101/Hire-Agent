@@ -16,6 +16,8 @@ export type Job = {
   jd_text: string;
   status: string;
   rubric: Criterion[];
+  /** Total a CV needs to be shortlisted. */
+  shortlist_threshold: number;
   created_at: string;
   counts: Record<string, number>;
 };
@@ -27,6 +29,8 @@ export type ApplicationRow = {
   file: string | null;
   stage: string;
   total: number | null;
+  /** The one in force when this CV was scored. */
+  shortlist_threshold: number | null;
   injection_flag: boolean;
   /** The approval this CV is waiting on, if any (e.g. review_flagged). */
   pending_action: string | null;
@@ -72,6 +76,7 @@ export type ApplicationDetail = {
   rubric: Criterion[];
   score: {
     total: number;
+    shortlist_threshold: number;
     per_criterion: Record<string, CriterionScore>;
     model: string;
     prompt_version: string;
@@ -108,6 +113,8 @@ export type Approval = {
     match?: {
       total: number;
       recommendation: string;
+      /** Missing on approvals made before thresholds could change: 3.5. */
+      shortlist_threshold?: number;
       scores: { criterion: string; score: number }[];
     } | null;
     /** The reviewer's scores from an earlier step of the same CV. */
@@ -137,6 +144,32 @@ export type Decision = {
   scores?: Record<string, number>;
   /** With "rejected" on send_*: the AI's conclusion is wrong. Needs a comment. */
   wrong_conclusion?: boolean;
+};
+
+export type Calibration = {
+  threshold: number;
+  default: number;
+  min_labels: number;
+  /** Null until there are enough labels of both kinds. */
+  suggested: number | null;
+  labelled: number;
+  matched_now: number;
+  matched_default: number;
+  matched_suggested: number | null;
+  /** Each label predicted by a threshold chosen without it. */
+  matched_unseen: number | null;
+  levels: { threshold: number; passed: number; matched: number }[];
+  cvs: {
+    application_id: string;
+    name: string | null;
+    file: string | null;
+    total: number;
+    /** A must-have under 2: not shortlisted at any threshold. */
+    weak_must: boolean;
+    label: boolean | null;
+  }[];
+  /** Scored with other criteria than the rubric has now, so not comparable. */
+  outdated: number;
 };
 
 export type QueueStatus = {
@@ -251,6 +284,11 @@ export const api = {
     request<Job>(`/jobs/${id}/rubric`, json("PUT", { criteria, editor })),
   generateRubric: (id: string) =>
     request<Job>(`/jobs/${id}/rubric/generate`, { method: "POST" }),
+  threshold: (jobId: string) => request<Calibration>(`/jobs/${jobId}/threshold`),
+  saveLabel: (jobId: string, applicationId: string, interview: boolean | null, editor: string) =>
+    request<Calibration>(`/jobs/${jobId}/labels/${applicationId}`, json("PUT", { interview, editor })),
+  saveThreshold: (jobId: string, value: number | null, editor: string) =>
+    request<Calibration>(`/jobs/${jobId}/threshold`, json("PUT", { value, editor })),
   applications: (jobId: string) => request<ApplicationRow[]>(`/jobs/${jobId}/applications`),
   upload: (jobId: string, files: File[]) => {
     const form = new FormData();

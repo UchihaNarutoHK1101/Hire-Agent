@@ -125,16 +125,20 @@ export function Loading({ label = "Đang tải…" }: { label?: string }) {
   );
 }
 
-/** Same cut-offs as the matcher: >= 3.5 shortlist, < 2 reject, between: a person decides. */
-export function scoreTone(total: number | null | undefined): Tone {
+/** Used until a job has a threshold of its own. */
+export const DEFAULT_SHORTLIST = 3.5;
+
+/** Same cut-offs as the matcher: from the job's threshold shortlist, < 2 reject, between: a
+ * person decides. */
+export function scoreTone(total: number | null | undefined, shortlist = DEFAULT_SHORTLIST): Tone {
   if (total == null) return "slate";
-  if (total >= 3.5) return "green";
+  if (total >= shortlist) return "green";
   if (total >= 2) return "amber";
   return "red";
 }
 
-export function verdictLabel(total: number): string {
-  if (total >= 3.5) return "Đạt";
+export function verdictLabel(total: number, shortlist = DEFAULT_SHORTLIST): string {
+  if (total >= shortlist) return "Đạt";
   if (total >= 2) return "Phân vân";
   return "Chưa đạt";
 }

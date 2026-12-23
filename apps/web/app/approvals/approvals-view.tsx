@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   Card,
+  DEFAULT_SHORTLIST,
   ErrorText,
   inputClass,
   Loading,
@@ -54,6 +55,7 @@ function ApprovalCard({ a }: { a: Approval }) {
       qc.invalidateQueries({ queryKey: ["queue"] });
     },
   });
+  const cut = a.payload.match?.shortlist_threshold ?? DEFAULT_SHORTLIST;
   const isSend = a.action_type.startsWith("send_");
   const edited = draft != null && (subject !== draft.subject || body !== draft.body || slot !== 0);
   const noReviewer = !reviewer.trim();
@@ -83,8 +85,8 @@ function ApprovalCard({ a }: { a: Approval }) {
     >
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         {a.payload.match && (
-          <Badge tone={scoreTone(a.payload.match.total)}>
-            {a.payload.match.total.toFixed(2)} / 5 · {verdictLabel(a.payload.match.total)}
+          <Badge tone={scoreTone(a.payload.match.total, cut)}>
+            {a.payload.match.total.toFixed(2)} / 5 · {verdictLabel(a.payload.match.total, cut)}
           </Badge>
         )}
         {a.payload.injection && a.action_type === "review_flagged" && (
@@ -107,7 +109,7 @@ function ApprovalCard({ a }: { a: Approval }) {
         </p>
       )}
       {a.action_type === "review_score" && (
-        <p className="mb-3 text-sm text-ink-2">Điểm ở vùng phân vân (2 đến dưới 3.5). Chọn mời phỏng vấn hoặc từ chối.</p>
+        <p className="mb-3 text-sm text-ink-2">Điểm ở vùng phân vân (2 đến dưới {cut.toFixed(1)}, hoặc thiếu tiêu chí bắt buộc). Chọn mời phỏng vấn hoặc từ chối.</p>
       )}
 
       {isSend && draft && (

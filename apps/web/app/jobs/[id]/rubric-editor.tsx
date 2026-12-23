@@ -27,6 +27,7 @@ export function RubricEditor({ job }: { job: Job }) {
   const onSaved = (j: Job) => {
     qc.setQueryData(["job", job.id], j);
     qc.invalidateQueries({ queryKey: ["jobs"] });
+    qc.invalidateQueries({ queryKey: ["threshold", job.id] });
     setRows(toRows(j.rubric));
   };
   const save = useMutation({
@@ -149,12 +150,12 @@ export function RubricEditor({ job }: { job: Job }) {
         </div>
       </Card>
 
-      <WeightsHelp rows={rows} share={share} />
+      <WeightsHelp rows={rows} share={share} cut={job.shortlist_threshold.toFixed(1)} />
     </div>
   );
 }
 
-function WeightsHelp({ rows, share }: { rows: Row[]; share: (c: Row) => number }) {
+function WeightsHelp({ rows, share, cut }: { rows: Row[]; share: (c: Row) => number; cut: string }) {
   const top = [...rows].sort((a, b) => b.points - a.points)[0];
   return (
     <Card title={<span className="flex items-center gap-2"><InfoIcon className="text-indigo-600" /> Trọng số hoạt động thế nào</span>}>
@@ -184,11 +185,11 @@ function WeightsHelp({ rows, share }: { rows: Row[]; share: (c: Row) => number }
         <ul className="flex flex-col gap-2">
           <li className="flex gap-2">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-good" />
-            <span><b className="text-ink">Từ 3.5 trở lên</b> và mọi tiêu chí bắt buộc từ 2 trở lên: đề xuất mời phỏng vấn.</span>
+            <span><b className="text-ink">Từ {cut} trở lên</b> và mọi tiêu chí bắt buộc từ 2 trở lên: đề xuất mời phỏng vấn.</span>
           </li>
           <li className="flex gap-2">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-critical" />
-            <span><b className="text-ink">Dưới 2</b>, hoặc có tiêu chí bắt buộc dưới 2 mà tổng chưa tới 3.5: đề xuất từ chối.</span>
+            <span><b className="text-ink">Dưới 2</b>, hoặc có tiêu chí bắt buộc dưới 2 mà tổng chưa tới {cut}: đề xuất từ chối.</span>
           </li>
           <li className="flex gap-2">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />

@@ -98,7 +98,9 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
               <div className="flex items-baseline gap-1.5 rounded-lg bg-white px-3 py-1.5 ring-1 ring-line">
                 <span className="text-xl font-semibold tabular-nums">{d.score.total.toFixed(2)}</span>
                 <span className="text-sm text-ink-3">/ 5</span>
-                <Badge tone={scoreTone(d.score.total)}>{verdictLabel(d.score.total)}</Badge>
+                <Badge tone={scoreTone(d.score.total, d.score.shortlist_threshold)}>
+                  {verdictLabel(d.score.total, d.score.shortlist_threshold)}
+                </Badge>
               </div>
             )}
           </div>
@@ -185,7 +187,7 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
             )}
             {d.score && (
               <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-ink-3">
-                Tổng = Σ (điểm × tỷ trọng), thang 0–5. Từ 3.5 trở lên và không tiêu chí bắt buộc
+                Tổng = Σ (điểm × tỷ trọng), thang 0–5. Từ {d.score.shortlist_threshold.toFixed(1)} trở lên và không tiêu chí bắt buộc
                 nào dưới 2: đề xuất mời. Dưới 2: đề xuất từ chối. Ở giữa: người duyệt quyết.
               </p>
             )}
