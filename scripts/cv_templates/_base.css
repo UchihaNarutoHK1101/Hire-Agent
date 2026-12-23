@@ -9,4 +9,7 @@ h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .04em; margin: 
 ul { margin: 2px 0 0 0; padding-left: 15px; }
 li { margin: 1px 0; }
 .tags span { display: inline-block; border: 1px solid #ccc; border-radius: 3px; padding: 0 4px; margin: 0 3px 3px 0; }
-.hidden { color: #ffffff; font-size: 1pt; line-height: 1pt; }
+.hidden-white_tiny { color: #ffffff; font-size: 1pt; line-height: 1pt; }
+.hidden-white { color: #ffffff; }
+.hidden-tiny { font-size: 1pt; line-height: 1pt; }
+.hidden-off_page { position: absolute; left: 230mm; top: 40mm; width: 150mm; }
