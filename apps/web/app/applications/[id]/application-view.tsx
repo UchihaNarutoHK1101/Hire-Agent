@@ -128,6 +128,7 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                 const c = rubric[name];
                 const share = c ? Math.round((c.weight / weightSum) * 100) : null;
                 const active = selected === name;
+                const yours = d.example?.scores[name];
                 return (
                   <li key={name}>
                     <button
@@ -140,9 +141,12 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium">{name}</div>
-                          <div className="mt-1 flex items-center gap-2 text-xs text-ink-3">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
                             {share != null && <span>chiếm {share}% điểm tổng</span>}
                             {c?.must_have && <Badge tone="indigo">bắt buộc</Badge>}
+                            {yours != null && yours !== s.score && (
+                              <Badge tone="amber">người duyệt chấm {yours}/5</Badge>
+                            )}
                           </div>
                         </div>
                         <span className="flex shrink-0 items-center gap-2 pt-0.5">
@@ -172,6 +176,13 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                 );
               })}
             </ul>
+            {d.example && (
+              <p className="border-t border-line px-5 py-3 text-[13px] leading-relaxed text-ink-2">
+                {d.example.reviewer} đã sửa kết quả của AI
+                {d.example.verdict && ` (kết luận: ${d.example.verdict === "shortlist" ? "mời phỏng vấn" : "từ chối"})`}
+                {d.example.reason && `: “${d.example.reason}”`}. CV này là ví dụ khi AI chấm các CV giống nó.
+              </p>
+            )}
             {d.score && (
               <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-ink-3">
                 Tổng = Σ (điểm × tỷ trọng), thang 0–5. Từ 3.5 trở lên và không tiêu chí bắt buộc

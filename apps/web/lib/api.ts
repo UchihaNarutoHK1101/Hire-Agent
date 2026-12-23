@@ -78,6 +78,13 @@ export type ApplicationDetail = {
     bias_check: BiasCheck | null;
     created_at: string;
   } | null;
+  /** What the reviewer corrected; the Matcher sees it when it scores similar CVs. */
+  example: {
+    scores: Record<string, number>;
+    verdict: "shortlist" | "reject" | null;
+    reason: string | null;
+    reviewer: string;
+  } | null;
   drafts: { id: string; kind: string; subject: string; body: string; status: string }[];
   approvals: {
     id: string;
@@ -98,9 +105,15 @@ export type Approval = {
   status: string;
   payload: {
     route?: string | null;
-    match?: { total: number; recommendation: string } | null;
+    match?: {
+      total: number;
+      recommendation: string;
+      scores: { criterion: string; score: number }[];
+    } | null;
+    /** The reviewer's scores from an earlier step of the same CV. */
+    reviewer_scores?: Record<string, number> | null;
     bias?: BiasCheck | null;
-    injection?: { score: number; reason?: string; spans?: string[] } | null;
+    injection?: { is_attack: boolean; score: number; reason?: string; spans?: string[] } | null;
     draft?: { kind: string; to: string | null; subject: string; body: string } | null;
     draft_id?: string | null;
     slots?: Slot[] | null;
@@ -120,6 +133,10 @@ export type Decision = {
   subject?: string;
   body?: string;
   slot_index?: number;
+  /** Only the criteria whose score the reviewer changed. */
+  scores?: Record<string, number>;
+  /** With "rejected" on send_*: the AI's conclusion is wrong. Needs a comment. */
+  wrong_conclusion?: boolean;
 };
 
 export type QueueStatus = {

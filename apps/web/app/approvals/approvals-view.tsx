@@ -36,8 +36,15 @@ function ApprovalCard({ a }: { a: Approval }) {
   const [body, setBody] = useState(draft?.body ?? "");
   const [slot, setSlot] = useState(0);
   const [comment, setComment] = useState("");
+  const aiScores = Object.fromEntries(a.payload.match?.scores?.map((s) => [s.criterion, s.score]) ?? []);
+  const startScores = a.payload.reviewer_scores ?? aiScores;
+  const [scores, setScores] = useState(startScores);
+  const changed = Object.fromEntries(Object.entries(scores).filter(([name, s]) => s !== startScores[name]));
+  // A CV the Guard flagged is never an example, so correcting its scores would teach nothing.
+  const canTeach = Object.keys(startScores).length > 0 && !a.payload.injection?.is_attack;
   const decide = useMutation({
-    mutationFn: (d: Omit<Decision, "reviewer">) => api.decide(a.id, { ...d, reviewer }),
+    mutationFn: (d: Omit<Decision, "reviewer">) =>
+      api.decide(a.id, { ...d, reviewer, scores: Object.keys(changed).length ? changed : undefined }),
     onSettled: (_data, error) => {
       // 409: someone (or an earlier click) already decided it; reload so the card goes away.
       if (error && !(error instanceof ApiError && error.status === 409)) return;
@@ -123,7 +130,27 @@ function ApprovalCard({ a }: { a: Approval }) {
         </div>
       )}
 
-      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Ghi chú (tuỳ chọn)" className={`${inputClass} mt-3`} />
+      {canTeach && (
+        <ScoreEditor
+          ai={aiScores}
+          scores={scores}
+          changed={Object.keys(changed).length}
+          onChange={(name, score) => setScores({ ...scores, [name]: score })}
+        />
+      )}
+
+      <input
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={
+          Object.keys(changed).length
+            ? "Vì sao bạn chấm khác? (nên ghi, AI sẽ đọc)"
+            : isSend && canTeach
+              ? "Ghi chú (tuỳ chọn; cần có nếu báo AI kết luận sai)"
+              : "Ghi chú (tuỳ chọn)"
+        }
+        className={`${inputClass} mt-3`}
+      />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isSend && (
@@ -169,6 +196,15 @@ function ApprovalCard({ a }: { a: Approval }) {
             Không gửi
           </Button>
         )}
+        {isSend && canTeach && (
+          <Button
+            variant="ghost"
+            disabled={busy || !comment.trim()}
+            onClick={() => decide.mutate({ status: "rejected", wrong_conclusion: true, comment: note })}
+          >
+            Không gửi, AI kết luận sai
+          </Button>
+        )}
         {decide.isPending && <Spinner />}
         {noReviewer && <span className="text-sm text-amber-700">Nhập tên người duyệt ở góc dưới bên trái trước.</span>}
         {!isSend && llmDown && !noReviewer && (
@@ -177,6 +213,50 @@ function ApprovalCard({ a }: { a: Approval }) {
         <ErrorText error={decide.error} />
       </div>
     </Card>
+  );
+}
+
+function ScoreEditor({
+  ai,
+  scores,
+  changed,
+  onChange,
+}: {
+  ai: Record<string, number>;
+  scores: Record<string, number>;
+  changed: number;
+  onChange: (criterion: string, score: number) => void;
+}) {
+  return (
+    <details className="mt-3 rounded-lg border border-line">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
+        Sửa điểm từng tiêu chí{changed > 0 && <span className="text-indigo-700"> · đã sửa {changed}</span>}
+      </summary>
+      <ul className="divide-y divide-line border-t border-line text-sm">
+        {Object.entries(scores).map(([name, score]) => (
+          <li key={name} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1">{name}</span>
+            {score !== ai[name] && <span className="shrink-0 text-xs text-ink-3">AI chấm {ai[name]}</span>}
+            <select
+              aria-label={`Điểm cho ${name}`}
+              value={score}
+              onChange={(e) => onChange(name, Number(e.target.value))}
+              className="shrink-0 rounded-lg border border-line px-2 py-1 tabular-nums"
+            >
+              {[0, 1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-line px-3 py-2 text-xs leading-relaxed text-ink-3">
+        Điểm bạn sửa được lưu khi bạn bấm một nút quyết định bên dưới, làm ví dụ để AI chấm các CV giống CV này
+        trong cùng vị trí. Điểm của AI và email này không đổi theo.
+      </p>
+    </details>
   );
 }
 
