@@ -201,6 +201,22 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
 
           {d.score?.bias_check && <BiasCard check={d.score.bias_check} />}
 
+          {d.interview_questions.length > 0 && (
+            <Card
+              title="Gợi ý câu hỏi phỏng vấn"
+              subtitle="Hỏi thêm về chỗ CV còn yếu. Chỉ bạn thấy, không gửi cho ứng viên."
+            >
+              <ol className="flex flex-col gap-3 text-sm">
+                {d.interview_questions.map((q) => (
+                  <li key={q.criterion}>
+                    <div className="text-xs font-medium text-ink-3">{q.criterion}</div>
+                    <p className="mt-0.5 leading-relaxed">{q.question}</p>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
+
           <Card title="Email nháp và phê duyệt">
             {d.drafts.length === 0 && d.approvals.length === 0 && <p className="text-sm text-ink-3">Chưa có.</p>}
             <ul className="flex flex-col gap-3 text-sm">

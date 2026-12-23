@@ -100,6 +100,8 @@ export type ApplicationDetail = {
     reason: string | null;
     reviewer: string;
   } | null;
+  /** For the interviewer only; never part of an email. */
+  interview_questions: { criterion: string; question: string }[];
   drafts: { id: string; kind: string; subject: string; body: string; status: string }[];
   approvals: {
     id: string;
