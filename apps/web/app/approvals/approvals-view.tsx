@@ -56,6 +56,7 @@ function ApprovalCard({ a }: { a: Approval }) {
     },
   });
   const cut = a.payload.match?.shortlist_threshold ?? DEFAULT_SHORTLIST;
+  const weak = a.payload.match?.weak_evidence ?? [];
   const isSend = a.action_type.startsWith("send_");
   const edited = draft != null && (subject !== draft.subject || body !== draft.body || slot !== 0);
   const noReviewer = !reviewer.trim();
@@ -108,7 +109,13 @@ function ApprovalCard({ a }: { a: Approval }) {
           định.
         </p>
       )}
-      {a.action_type === "review_score" && (
+      {weak.length > 0 && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 ring-inset">
+          Điểm có thể cao hơn bằng chứng ở tiêu chí bắt buộc: <b>{weak.join(", ")}</b>. Mở CV để xem lý do và trích dẫn
+          trước khi quyết định.
+        </p>
+      )}
+      {a.action_type === "review_score" && weak.length === 0 && (
         <p className="mb-3 text-sm text-ink-2">Điểm ở vùng phân vân (2 đến dưới {cut.toFixed(1)}, hoặc thiếu tiêu chí bắt buộc). Chọn mời phỏng vấn hoặc từ chối.</p>
       )}
 

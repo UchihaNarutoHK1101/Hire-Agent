@@ -41,6 +41,16 @@ export type CriterionScore = {
   evidence: string[];
   reasoning: string;
   evidence_valid: boolean;
+  /** Missing on scores made before this check existed. */
+  warnings?: EvidenceWarning[];
+};
+
+export type EvidenceWarning = "short_quote" | "skill_not_quoted" | "suspect_text";
+
+export const EVIDENCE_WARNING: Record<EvidenceWarning, string> = {
+  short_quote: "Điểm cao nhưng trích dẫn quá ngắn.",
+  skill_not_quoted: "Lý do nhắc tới kỹ năng mà trích dẫn không cho thấy.",
+  suspect_text: "Trích dẫn nằm trong đoạn bị nghi gian lận.",
 };
 
 export type Signal = {
@@ -116,6 +126,8 @@ export type Approval = {
       /** Missing on approvals made before thresholds could change: 3.5. */
       shortlist_threshold?: number;
       scores: { criterion: string; score: number }[];
+      /** Must-have criteria whose score looks higher than their evidence. */
+      weak_evidence?: string[];
     } | null;
     /** The reviewer's scores from an earlier step of the same CV. */
     reviewer_scores?: Record<string, number> | null;
@@ -338,5 +350,5 @@ export const ACTION_LABEL: Record<string, string> = {
   send_invite: "Gửi thư mời phỏng vấn",
   send_reject: "Gửi thư từ chối",
   review_flagged: "CV nghi tấn công (prompt injection)",
-  review_score: "Điểm ở vùng phân vân",
+  review_score: "Cần bạn xem điểm",
 };

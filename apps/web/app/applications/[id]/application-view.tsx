@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ACTION_LABEL, api, STAGE_LABEL, TRAIT_LABEL, type ApplicationDetail, type BiasCheck } from "@/lib/api";
+import { ACTION_LABEL, api, EVIDENCE_WARNING, STAGE_LABEL, TRAIT_LABEL, type ApplicationDetail, type BiasCheck } from "@/lib/api";
 import { highlight } from "@/lib/highlight";
 import { markSeen } from "@/lib/seen";
 import { ArrowLeftIcon, FileIcon, ShieldIcon } from "@/components/icons";
@@ -161,6 +161,12 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                           Trích dẫn của model không có trong CV, nên điểm bị đặt về 0.
                         </p>
                       )}
+                      {s.warnings?.map((w) => (
+                        <p key={w} className="mt-1.5 text-xs text-amber-800">
+                          <span aria-hidden>⚠ </span>
+                          {EVIDENCE_WARNING[w]}
+                        </p>
+                      ))}
                       {s.reasoning.trim().length > 2 && (
                         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{s.reasoning}</p>
                       )}
