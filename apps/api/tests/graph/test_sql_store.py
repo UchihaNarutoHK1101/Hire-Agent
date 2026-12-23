@@ -104,6 +104,7 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
             "check_injection",
             "parse_cv",
             "anonymize",
+            "index_cv",
             "score",
             "bias_check",
             "propose_slots",

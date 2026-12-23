@@ -15,6 +15,7 @@ from langchain_core.language_models import BaseChatModel
 from hireagent.guardrails.classifier import Classifier
 from hireagent.llm import UsageTracker
 from hireagent.schemas.email import EmailDraft, Slot
+from hireagent.services.embeddings import Embedder
 
 
 class Store(Protocol):
@@ -23,6 +24,7 @@ class Store(Protocol):
     def save_extraction(self, application_id: str, text: str, method: str) -> None: ...
     def save_injection(self, application_id: str, verdict: dict[str, Any]) -> None: ...
     def save_parsed(self, application_id: str, parsed: dict[str, Any]) -> None: ...
+    def save_index(self, application_id: str, text: str, embedder: Embedder | None) -> int: ...
     def save_score(self, application_id: str, match: dict[str, Any]) -> None: ...
     def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None: ...
     def save_draft(self, application_id: str, draft: EmailDraft) -> str: ...
@@ -62,6 +64,7 @@ class Deps:
     parse_model: BaseChatModel | None = None
     reason_model: BaseChatModel | None = None
     classifier: Classifier | None = None
+    embedder: Embedder | None = None
     use_classifier: bool = True
     use_judge: bool = True
     check_bias: bool = True
@@ -89,6 +92,10 @@ class MemoryStore:
 
     def save_parsed(self, application_id: str, parsed: dict[str, Any]) -> None:
         self.rows[f"{application_id}:parsed"] = parsed
+
+    def save_index(self, application_id: str, text: str, embedder: Embedder | None) -> int:
+        self.rows[f"{application_id}:index"] = text
+        return len(embedder([text])) if embedder else 1
 
     def save_score(self, application_id: str, match: dict[str, Any]) -> None:
         self.rows[f"{application_id}:score"] = match

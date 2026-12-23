@@ -1,9 +1,10 @@
 """Build the screening StateGraph (HA-17) with a PostgresSaver checkpointer.
 
-    extract -> guard --flagged--------------------------------> prepare_approval
-                     \\-> parse -> anonymize -> match --shortlist-> scheduler -> writer_invite -/
-                                                     \\--reject---> writer_reject ------------/
-                                                     \\--review------------------------------/
+    extract -> guard --flagged-----------------------------------------> prepare_approval
+                     \\-> parse -> anonymize -> index -> match
+    match --shortlist-> scheduler -> writer_invite -> prepare_approval
+          \\--reject---> writer_reject ------------> prepare_approval
+          \\--review-------------------------------> prepare_approval
     prepare_approval -> approval (interrupt) -> dispatch | back to parse/scheduler/writer | END
 
 No email is sent and no event is created before a person approves it at `approval`.
@@ -34,6 +35,7 @@ from hireagent.graph.state import ScreeningState
 from hireagent.llm import LLMOutputError
 from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
 from hireagent.services.audit import file_sha256
+from hireagent.services.embeddings import EmbeddingError
 from hireagent.services.pdf_text import ExtractedText
 
 if TYPE_CHECKING:
@@ -107,6 +109,20 @@ def anonymize_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     result = anonymize(state["cv_text"], ParsedCV.model_validate(state["parsed"]))
     deps.store.audit("agent:anonymizer", "anonymize", state["application_id"], result.redactions)
     return {"anonymized_text": result.text}
+
+
+def index_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+    """Make the candidate searchable. Never fails the screening: without the embedding model
+    the CV is indexed for keyword search, and scripts/index_candidates.py can redo it later."""
+    app_id, text = state["application_id"], state["anonymized_text"]
+    problem = None
+    try:
+        chunks = deps.store.save_index(app_id, text, deps.embedder)
+    except EmbeddingError as exc:
+        problem = str(exc)
+        chunks = deps.store.save_index(app_id, text, None)
+    deps.store.audit("agent:index", "index_cv", app_id, {"chunks": chunks, "problem": problem})
+    return {}
 
 
 def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
@@ -239,6 +255,7 @@ def build_graph(
     g.add_node("guard", partial(guard_node, deps=deps))
     g.add_node("parse", partial(parse_node, deps=deps))
     g.add_node("anonymize", partial(anonymize_node, deps=deps))
+    g.add_node("index", partial(index_node, deps=deps))
     g.add_node("match", partial(match_node, deps=deps))
     g.add_node("bias_check", partial(bias_check_node, deps=deps))
     g.add_node("scheduler", partial(scheduler_node, deps=deps))
@@ -253,7 +270,8 @@ def build_graph(
     g.add_edge("extract", "guard")
     g.add_conditional_edges("guard", after_guard)
     g.add_edge("parse", "anonymize")
-    g.add_edge("anonymize", "match")
+    g.add_edge("anonymize", "index")
+    g.add_edge("index", "match")
 
     # A scored CV: bias check, then invite, reject, or straight to the reviewer.
     g.add_edge("match", "bias_check")

@@ -31,6 +31,7 @@ export const ChartIcon = (p: P) => <Icon {...p} d="M5 19V11M12 19V5M19 19v-6M3 1
 export const ShieldIcon = (p: P) => (
   <Icon {...p} d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM12 8v4M12 15.5v.01" />
 );
+export const SearchIcon = (p: P) => <Icon {...p} d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />;
 export const UploadIcon = (p: P) => <Icon {...p} d="M12 16V4M7 9l5-5 5 5M5 20h14" />;
 export const PlayIcon = (p: P) => <Icon {...p} d="M8 5l11 7-11 7z" />;
 export const XIcon = (p: P) => <Icon {...p} d="M6 6l12 12M18 6L6 18" />;

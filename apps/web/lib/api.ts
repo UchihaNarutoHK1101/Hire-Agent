@@ -172,6 +172,21 @@ export type Metrics = {
   jobs: number;
 };
 
+export type SearchHit = {
+  candidate_id: string;
+  name: string | null;
+  /** Verbatim passages of the anonymised CV that matched. */
+  passages: { text: string; similarity: number | null }[];
+  applications: { id: string; job_id: string; job_title: string; stage: string }[];
+};
+
+export type SearchResult = {
+  mode: "hybrid" | "vector" | "keyword";
+  problem: string | null;
+  indexed: number;
+  hits: SearchHit[];
+};
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -246,6 +261,8 @@ export const api = {
       `/approvals/${id}/decision`,
       json("POST", d),
     ),
+  search: (q: string, jobId?: string) =>
+    request<SearchResult>(`/search?${new URLSearchParams({ q, ...(jobId && { job_id: jobId }) })}`),
   metrics: () => request<Metrics>("/metrics"),
   llmHealth: () => request<LlmHealth>("/health/llm"),
 };
