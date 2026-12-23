@@ -216,3 +216,13 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Đoạn nghi gian lận.** Lấy từ mọi tín hiệu của Guard, kể cả khi CV được cho qua hoặc người duyệt bỏ cờ. 30 CV sạch hiện không có tín hiệu nào (chỉ chạy rule).
 
 **Prompt `matcher.v4`.** Thêm một câu: điểm 4, 5 phải trích cả cụm cho thấy kết quả. Prompt cũ cho phép trích "vài từ", nên luật 30 ký tự sẽ đánh dấu nhầm nhiều. Tỉ lệ đánh dấu nhầm với `qwen3.5:9b` chưa đo; eval E5 giờ báo tỉ lệ này trên CV sạch, E3 báo số ca tấn công thành công bị đánh dấu.
+
+## 2026-12-23 · HA-40 Chấm lại CV sát mức điểm
+
+**Lần đầu là điểm chính thức.** Lần hai chỉ để kiểm tra; không lấy trung bình, vì trích dẫn và lý do phải đi cùng đúng điểm của nó. Cả hai lần đều có dòng trong `scores`, lần hai lưu trước để dòng mới nhất vẫn là điểm chính thức.
+
+**Seed.** Lần đầu không đặt seed, lần hai đặt seed cố định qua Ollama. Provider khác bỏ qua seed vì mỗi lần gọi đã lấy mẫu khác nhau.
+
+**Lần hai lỗi** (model trả lời sai định dạng) thì giữ điểm lần đầu và ghi audit `recheck_failed`.
+
+**Tốn thêm một lượt gọi LLM** cho mỗi CV sát mức; tắt bằng `SCORE_RECHECK=false`. Eval E6 giờ báo số CV đổi kết luận giữa các lần chấm, tính riêng cho CV sát mức.
