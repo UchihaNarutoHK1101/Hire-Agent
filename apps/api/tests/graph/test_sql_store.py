@@ -75,7 +75,7 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
         assert app.candidate.parsed and app.candidate.full_name == "Le Quang Huy"
         assert not app.candidate.injection_flag
         score = s.scalars(select(Score).where(Score.application_id == app.id)).one()
-        assert score.prompt_version == "matcher.v1"
+        assert score.prompt_version == "matcher.v2"
         draft = s.scalars(select(EmailDraft).where(EmailDraft.application_id == app.id)).one()
         assert draft.status == EmailStatus.DRAFT
         approval = s.scalars(select(Approval).where(Approval.application_id == app.id)).one()

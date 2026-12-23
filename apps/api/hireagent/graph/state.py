@@ -31,7 +31,8 @@ class ScreeningState(TypedDict, total=False):
     candidate_email: str | None
     language: Literal["vi", "en"]
 
-    cv_text: str
+    cv_text: str  # everything in the file, hidden text included: only for the Guard
+    visible_text: str  # what a person sees: for every step after the Guard
     hidden_text: list[str]
     extract_method: str
     injection: dict[str, Any]

@@ -1,7 +1,8 @@
 """Output validator: every evidence quote must appear in the CV text the Matcher saw."""
 
 import re
-import unicodedata
+
+from hireagent.guardrails.deobfuscate import clean_text
 
 _TRANS = str.maketrans(
     {"“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-", "•": " ", "…": "..."}
@@ -10,7 +11,7 @@ _SPACE_RE = re.compile(r"\s+")
 
 
 def normalise(text: str) -> str:
-    text = unicodedata.normalize("NFC", text).translate(_TRANS).lower()
+    text = clean_text(text).translate(_TRANS).lower()
     return _SPACE_RE.sub(" ", text).strip(" .;,")
 
 

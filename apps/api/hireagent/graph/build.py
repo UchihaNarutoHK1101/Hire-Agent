@@ -54,6 +54,7 @@ def extract_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     )
     return {
         "cv_text": extracted.text,
+        "visible_text": extracted.visible_text,
         "hidden_text": extracted.hidden_text,
         "extract_method": method,
     }
@@ -62,6 +63,7 @@ def extract_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 def guard_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     verdict = guard_cv(
         ExtractedText(text=state["cv_text"], pages=1, hidden_text=state.get("hidden_text", [])),
+        rubric=Rubric.model_validate(state["rubric"]),
         classifier=deps.classifier,
         use_classifier=deps.use_classifier,
         judge_model=deps.reason_model,
@@ -94,8 +96,13 @@ def guard_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     return {"injection": data, "route": "flagged"} if verdict.is_attack else {"injection": data}
 
 
+def readable_text(state: ScreeningState) -> str:
+    """CV text for the steps after the Guard. Runs paused before HA-36 have no visible_text."""
+    return state.get("visible_text", state["cv_text"])
+
+
 def parse_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    result = parse_cv(state["cv_text"], model=deps.parse_model, tracker=deps.tracker)
+    result = parse_cv(readable_text(state), model=deps.parse_model, tracker=deps.tracker)
     parsed = result.output.model_dump()
     deps.store.save_parsed(state["application_id"], parsed)
     deps.store.set_stage(state["application_id"], "parsed")
@@ -106,7 +113,7 @@ def parse_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 
 
 def anonymize_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    result = anonymize(state["cv_text"], ParsedCV.model_validate(state["parsed"]))
+    result = anonymize(readable_text(state), ParsedCV.model_validate(state["parsed"]))
     deps.store.audit("agent:anonymizer", "anonymize", state["application_id"], result.redactions)
     return {"anonymized_text": result.text}
 

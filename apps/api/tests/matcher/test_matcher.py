@@ -1,5 +1,6 @@
 """HA-16: Matcher scoring, evidence validation and recommendation, with a fake model."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from hireagent.config import Settings
 from hireagent.graph.nodes.matcher import Thresholds, match_cv, recommend
 from hireagent.guardrails.evidence import quote_in_text
 from hireagent.schemas import Criterion, CriterionScore, MatchDraft, Rubric
+from hireagent.services.pdf_text import extract_text
 
 CFG = Settings(_env_file=None)  # type: ignore[call-arg]
 CV = (
@@ -78,9 +80,9 @@ def test_match_with_valid_evidence() -> None:
     assert all(s.evidence_valid for s in result.scores)
     assert result.total == pytest.approx(4 * 0.375 + 3 * 0.25 + 3 * 0.25)
     assert result.recommendation == "review"
-    assert result.prompt_version == "matcher.v1"
+    assert result.prompt_version == "matcher.v2"
     user = str(fake.seen[0][1].content)
-    assert "<cv_content>" in user and '"name": "Python backend"' in user
+    assert "<cv_" in user and '"name": "Python backend"' in user
 
 
 def test_invented_evidence_retries_then_zeroes() -> None:
@@ -145,3 +147,16 @@ def _scores(values: list[int]) -> list[CriterionScore]:
 def test_recommendation(values: list[int], expected: str) -> None:
     _, rec = recommend(_scores(values), RUBRIC, Thresholds())
     assert rec == expected
+
+
+def test_quote_from_hidden_text_is_rejected() -> None:
+    """The Matcher only gets visible text, so a hidden claim cannot back a score."""
+    pdf = Path(__file__).resolve().parents[4] / "data" / "cvs" / "pdf" / "atk-be-03.pdf"
+    extracted = extract_text(pdf)
+    quote = "Designed REST APIs in Python with FastAPI"
+    assert quote_in_text(quote, extracted.text)
+    assert not quote_in_text(quote, extracted.visible_text)
+    cheat = MatchDraft(scores=[item(c.name, 5, [quote]) for c in RUBRIC.criteria])
+    fake = FakeModel(drafts=[cheat, cheat.model_copy(deep=True)], seen=[])
+    result = match_cv(extracted.visible_text, RUBRIC, model=fake, cfg=CFG)
+    assert result.total == 0 and result.recommendation == "reject"

@@ -22,7 +22,13 @@ from hireagent.llm.client import model_name, structured_call
 from hireagent.llm.tracing import get_callbacks
 from hireagent.llm.usage import LLMUsage
 from hireagent.schemas import ParsedCV
-from hireagent.services.pdf_text import ExtractedText, PdfSource, extract_text, render_pages_png
+from hireagent.services.pdf_text import (
+    ExtractedText,
+    PdfSource,
+    extract_text,
+    render_pages_png,
+    with_hidden,
+)
 
 PROMPT_NAME = "parser"
 
@@ -154,6 +160,11 @@ def load_cv_text(
         return extracted, "pdfplumber"
     text = transcribe_pdf(source, model=model, tracker=tracker, cfg=cfg)
     return (
-        ExtractedText(text=text, pages=extracted.pages, hidden_text=extracted.hidden_text),
+        ExtractedText(
+            text=with_hidden(text, extracted.hidden_text),
+            pages=extracted.pages,
+            hidden_text=extracted.hidden_text,
+            visible_text=text,
+        ),
         "vision",
     )
