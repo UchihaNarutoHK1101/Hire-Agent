@@ -128,6 +128,8 @@ export type Approval = {
       scores: { criterion: string; score: number }[];
       /** Must-have criteria whose score looks higher than their evidence. */
       weak_evidence?: string[];
+      /** Second scoring of a CV close to the threshold. */
+      recheck?: { total: number; recommendation: string; unstable: boolean } | null;
     } | null;
     /** The reviewer's scores from an earlier step of the same CV. */
     reviewer_scores?: Record<string, number> | null;
