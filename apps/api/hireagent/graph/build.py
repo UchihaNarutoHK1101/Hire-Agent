@@ -27,12 +27,18 @@ from hireagent.graph.nodes.anonymizer import anonymize
 from hireagent.graph.nodes.approval import approval_node, prepare_approval
 from hireagent.graph.nodes.bias_check import bias_check, summary
 from hireagent.graph.nodes.guard import guard_cv
-from hireagent.graph.nodes.matcher import Thresholds, match_cv
+from hireagent.graph.nodes.matcher import (
+    RECHECK_SEED,
+    Thresholds,
+    match_cv,
+    near_threshold,
+    with_recheck,
+)
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
 from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_email
 from hireagent.graph.state import ScreeningState
-from hireagent.llm import LLMOutputError
+from hireagent.llm import LLMOutputError, get_chat_model
 from hireagent.schemas import MatchResult, ParsedCV, ReviewedExample, Rubric, Slot
 from hireagent.schemas.rubric import DEFAULT_SHORTLIST
 from hireagent.services.audit import file_sha256
@@ -138,16 +144,32 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     examples = deps.store.similar_examples(
         state["application_id"], [c.name for c in rubric.criteria], deps.example_count
     )
-    result = match_cv(
+    score = partial(
+        match_cv,
         state["anonymized_text"],
         rubric,
         examples=examples,
         suspect_spans=[s["span"] for s in state["injection"].get("signals", [])],
-        model=deps.reason_model,
         tracker=deps.tracker,
         # Runs paused before HA-38 have no threshold in their state.
         thresholds=Thresholds(shortlist=state.get("shortlist_threshold", DEFAULT_SHORTLIST)),
     )
+    result = score(model=deps.reason_model)
+    if deps.recheck and near_threshold(result):
+        try:
+            second = score(model=deps.reason_model or get_chat_model("reason", seed=RECHECK_SEED))
+        except LLMOutputError as exc:
+            # The first score is fine; a second one that could not be made must not lose it.
+            deps.store.audit(
+                "agent:matcher",
+                "recheck_failed",
+                state["application_id"],
+                {"error": type(exc).__name__},
+            )
+        else:
+            # Saved first: the latest row of an application is its score.
+            deps.store.save_score(state["application_id"], second.model_dump())
+            result = with_recheck(result, second)
     data = result.model_dump()
     deps.store.save_score(state["application_id"], data)
     deps.store.set_stage(state["application_id"], "scored")
@@ -160,6 +182,7 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             "recommendation": result.recommendation,
             "threshold": result.shortlist_threshold,
             "weak_evidence": result.weak_evidence,
+            "recheck": data["recheck"],
             "examples": [e.id for e in examples],
         },
     )

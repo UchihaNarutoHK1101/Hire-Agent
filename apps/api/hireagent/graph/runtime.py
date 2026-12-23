@@ -25,6 +25,7 @@ def default_deps() -> Deps:
     return Deps(
         check_bias=settings.bias_check,
         example_count=settings.matcher_examples,
+        recheck=settings.score_recheck,
         store=SqlStore(SessionLocal),
         calendar=McpCalendar(),
         outbox=McpOutbox(),

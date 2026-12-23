@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from hireagent.config import settings
@@ -185,7 +186,14 @@ def metrics(session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]
     flagged = session.scalar(
         select(func.count()).select_from(Candidate).where(Candidate.injection_flag.is_(True))
     )
-    avg_total = session.scalar(select(func.avg(Score.total)))
+    # One score per application: the latest (HA-40 also saves the second scoring).
+    latest = (
+        select(Score.total)
+        .ext(distinct_on(Score.application_id))
+        .order_by(Score.application_id, Score.created_at.desc())
+        .subquery()
+    )
+    avg_total = session.scalar(select(func.avg(latest.c.total)))
     checks = [
         BiasCheck.model_validate(b)
         for b in session.scalars(select(Score.bias_check).where(Score.bias_check.is_not(None)))

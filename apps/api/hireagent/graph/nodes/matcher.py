@@ -17,11 +17,21 @@ from hireagent.guardrails.evidence import evidence_warnings, valid_quotes
 from hireagent.guardrails.keywords import skill_terms
 from hireagent.llm import UsageTracker, load_prompt, model_name, structured_call
 from hireagent.schemas.rubric import DEFAULT_SHORTLIST, Rubric
-from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult, ReviewedExample
+from hireagent.schemas.score import (
+    CriterionScore,
+    MatchDraft,
+    MatchResult,
+    Recheck,
+    ReviewedExample,
+)
 
 # Three examples of this size are ~2,500 tokens: with the CV, the rubric and the answer that
 # still fits OLLAMA_NUM_CTX=8192. The longest of the 30 sample CVs has 3,971 characters.
 EXAMPLE_CHARS = 2500
+# A second scoring for totals this close to the threshold, and the gap that calls it unstable.
+RECHECK_MARGIN = 0.5
+UNSTABLE_GAP = 0.75
+RECHECK_SEED = 40  # any fixed value: the first scoring has a random seed
 
 
 @dataclass(frozen=True)
@@ -113,6 +123,23 @@ def recommend(scores: list[CriterionScore], rubric: Rubric, t: Thresholds) -> tu
     if total >= t.shortlist and not weak_must:
         return total, "shortlist"
     return total, "review"
+
+
+def near_threshold(result: MatchResult) -> bool:
+    return round(abs(result.total - result.shortlist_threshold), 3) <= RECHECK_MARGIN
+
+
+def with_recheck(first: MatchResult, second: MatchResult) -> MatchResult:
+    """The first scoring stays the score. If the second disagrees, a person decides."""
+    unstable = (
+        round(abs(first.total - second.total), 3) > UNSTABLE_GAP
+        or first.recommendation != second.recommendation
+    )
+    recheck = Recheck(total=second.total, recommendation=second.recommendation, unstable=unstable)
+    update: dict[str, object] = {"recheck": recheck}
+    if unstable:
+        update["recommendation"] = "review"
+    return first.model_copy(update=update)
 
 
 def match_cv(

@@ -29,6 +29,14 @@ class ReviewedExample(BaseModel):
     reason: str | None = None
 
 
+class Recheck(BaseModel):
+    """The second scoring of a CV close to the threshold (HA-40)."""
+
+    total: float
+    recommendation: Literal["shortlist", "review", "reject"]
+    unstable: bool  # too far from the first scoring, or another conclusion
+
+
 class MatchResult(BaseModel):
     scores: list[CriterionScore]
     total: float = Field(ge=0, le=5, description="Weighted mean of criterion scores")
@@ -36,6 +44,7 @@ class MatchResult(BaseModel):
     shortlist_threshold: float = DEFAULT_SHORTLIST  # the one in force when this was scored
     # Must-have criteria with a warning: such a CV is never shortlisted without a person.
     weak_evidence: list[str] = Field(default_factory=list)
+    recheck: Recheck | None = None
     model: str
     prompt_version: str
 

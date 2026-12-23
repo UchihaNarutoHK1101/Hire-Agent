@@ -77,6 +77,7 @@ class Deps:
     use_judge: bool = True
     check_bias: bool = True
     example_count: int = 3
+    recheck: bool = True
     tracker: UsageTracker = field(default_factory=UsageTracker)
     interview_minutes: int = 45
     slot_count: int = 3
