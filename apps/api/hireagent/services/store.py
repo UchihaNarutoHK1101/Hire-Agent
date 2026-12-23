@@ -24,8 +24,10 @@ from hireagent.db.models import (
     Score,
 )
 from hireagent.schemas.email import EmailDraft as EmailDraftSchema
+from hireagent.schemas.score import ReviewedExample
 from hireagent.services.audit import write_audit
 from hireagent.services.embeddings import Embedder
+from hireagent.services.examples import save_example, similar_examples
 from hireagent.services.search import index_candidate
 
 
@@ -87,6 +89,16 @@ class SqlStore:
                 .limit(1)
             ).one()
             score.bias_check = check
+
+    def save_example(self, application_id: str, example: ReviewedExample, reviewer: str) -> bool:
+        with self._session() as s, s.begin():
+            return save_example(s, uuid.UUID(application_id), example, reviewer)
+
+    def similar_examples(
+        self, application_id: str, criteria: list[str], limit: int
+    ) -> list[ReviewedExample]:
+        with self._session() as s:
+            return similar_examples(s, uuid.UUID(application_id), criteria, limit)
 
     def save_draft(self, application_id: str, draft: EmailDraftSchema) -> str:
         with self._session() as s, s.begin():

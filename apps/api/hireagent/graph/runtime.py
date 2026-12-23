@@ -23,6 +23,7 @@ from hireagent.services.store import SqlStore
 def default_deps() -> Deps:
     return Deps(
         check_bias=settings.bias_check,
+        example_count=settings.matcher_examples,
         store=SqlStore(SessionLocal),
         calendar=McpCalendar(),
         outbox=McpOutbox(),

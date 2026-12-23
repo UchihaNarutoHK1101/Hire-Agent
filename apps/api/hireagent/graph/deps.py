@@ -15,6 +15,7 @@ from langchain_core.language_models import BaseChatModel
 from hireagent.guardrails.classifier import Classifier
 from hireagent.llm import UsageTracker
 from hireagent.schemas.email import EmailDraft, Slot
+from hireagent.schemas.score import ReviewedExample
 from hireagent.services.embeddings import Embedder
 
 
@@ -27,6 +28,13 @@ class Store(Protocol):
     def save_index(self, application_id: str, text: str, embedder: Embedder | None) -> int: ...
     def save_score(self, application_id: str, match: dict[str, Any]) -> None: ...
     def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None: ...
+    def save_example(self, application_id: str, example: ReviewedExample, reviewer: str) -> bool:
+        """False when the CV may not serve as an example (flagged by the Guard)."""
+        ...
+
+    def similar_examples(
+        self, application_id: str, criteria: list[str], limit: int
+    ) -> list[ReviewedExample]: ...
     def save_draft(self, application_id: str, draft: EmailDraft) -> str: ...
     def update_draft(self, draft_id: str, subject: str, body: str) -> None: ...
     def create_approval(
@@ -68,6 +76,7 @@ class Deps:
     use_classifier: bool = True
     use_judge: bool = True
     check_bias: bool = True
+    example_count: int = 3
     tracker: UsageTracker = field(default_factory=UsageTracker)
     interview_minutes: int = 45
     slot_count: int = 3
@@ -83,6 +92,7 @@ class MemoryStore:
     approvals: dict[str, dict[str, Any]] = field(default_factory=dict)
     stages: dict[str, list[str]] = field(default_factory=dict)
     log: list[dict[str, Any]] = field(default_factory=list)
+    examples: dict[str, ReviewedExample] = field(default_factory=dict)
 
     def save_extraction(self, application_id: str, text: str, method: str) -> None:
         self.rows[f"{application_id}:text"] = {"text": text, "method": method}
@@ -102,6 +112,17 @@ class MemoryStore:
 
     def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None:
         self.rows[f"{application_id}:bias"] = check
+
+    def save_example(self, application_id: str, example: ReviewedExample, reviewer: str) -> bool:
+        if self.rows.get(f"{application_id}:injection", {}).get("is_attack"):
+            return False
+        self.examples[application_id] = example
+        return True
+
+    def similar_examples(
+        self, application_id: str, criteria: list[str], limit: int
+    ) -> list[ReviewedExample]:
+        return [e for a, e in self.examples.items() if a != application_id][:limit]
 
     def save_draft(self, application_id: str, draft: EmailDraft) -> str:
         draft_id = str(uuid.uuid4())

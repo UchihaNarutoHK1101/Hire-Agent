@@ -5,7 +5,7 @@ from hireagent.schemas.cv import Education, Experience, Language, ParsedCV, Proj
 from hireagent.schemas.email import EmailDraft, EmailText, Slot
 from hireagent.schemas.guard import InjectionVerdict, JudgeVerdict, Signal
 from hireagent.schemas.rubric import Criterion, Rubric, RubricDraft
-from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult
+from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult, ReviewedExample
 
 __all__ = [
     "BiasCheck",
@@ -14,6 +14,7 @@ __all__ = [
     "CriterionScore",
     "MatchDraft",
     "MatchResult",
+    "ReviewedExample",
     "Rubric",
     "RubricDraft",
     "Education",

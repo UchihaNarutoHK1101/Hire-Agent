@@ -13,6 +13,16 @@ class CriterionScore(BaseModel):
     evidence_valid: bool = True  # False when the model's quotes were not found in the CV
 
 
+class ReviewedExample(BaseModel):
+    """A CV of the same job as the reviewer scored it (HA-37)."""
+
+    id: str
+    cv_text: str = Field(description="Anonymised")
+    scores: dict[str, int]
+    verdict: Literal["shortlist", "reject"] | None = None
+    reason: str | None = None
+
+
 class MatchResult(BaseModel):
     scores: list[CriterionScore]
     total: float = Field(ge=0, le=5, description="Weighted mean of criterion scores")

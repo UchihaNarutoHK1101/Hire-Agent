@@ -6,16 +6,21 @@ drops to 0 and is marked `evidence_valid=False`.
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from langchain_core.language_models import BaseChatModel
 
 from hireagent.config import Settings, settings
-from hireagent.guardrails.delimiters import wrap_cv
+from hireagent.guardrails.delimiters import escape_cv_text, wrap_cv
 from hireagent.guardrails.evidence import valid_quotes
 from hireagent.llm import UsageTracker, load_prompt, model_name, structured_call
 from hireagent.schemas.rubric import Rubric
-from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult
+from hireagent.schemas.score import CriterionScore, MatchDraft, MatchResult, ReviewedExample
+
+# Three examples of this size are ~2,500 tokens: with the CV, the rubric and the answer that
+# still fits OLLAMA_NUM_CTX=8192. The longest of the 30 sample CVs has 3,971 characters.
+EXAMPLE_CHARS = 2500
 
 
 @dataclass(frozen=True)
@@ -34,6 +39,27 @@ def _rubric_json(rubric: Rubric) -> str:
         ensure_ascii=False,
         indent=1,
     )
+
+
+def _examples_block(examples: Sequence[ReviewedExample], rubric: Rubric) -> str:
+    """Empty without examples, so the prompt is then only the rubric and the CV."""
+    parts = []
+    for i, ex in enumerate(examples, 1):
+        text = ex.cv_text
+        if len(text) > EXAMPLE_CHARS:
+            text = text[:EXAMPLE_CHARS] + "\n[...the rest of this example is cut]"
+        review = {
+            "scores": {c.name: ex.scores[c.name] for c in rubric.criteria if c.name in ex.scores},
+            "conclusion": ex.verdict,
+            "reason": ex.reason and escape_cv_text(ex.reason),
+        }
+        review = {k: v for k, v in review.items() if v}
+        parts.append(
+            f"Example {i}, an earlier CV:\n{wrap_cv(text)}\n"
+            f"The reviewer's scores for example {i} (JSON): "
+            f"{json.dumps(review, ensure_ascii=False)}\n\n"
+        )
+    return "".join(parts)
 
 
 def _check(
@@ -86,13 +112,18 @@ def match_cv(
     anonymized_text: str,
     rubric: Rubric,
     *,
+    examples: Sequence[ReviewedExample] = (),
     model: BaseChatModel | None = None,
     tracker: UsageTracker | None = None,
     thresholds: Thresholds = Thresholds(),
     cfg: Settings = settings,
 ) -> MatchResult:
     prompt = load_prompt("matcher")
-    values = {"rubric_json": _rubric_json(rubric), "cv_block": wrap_cv(anonymized_text)}
+    values = {
+        "rubric_json": _rubric_json(rubric),
+        "examples_block": _examples_block(examples, rubric),
+        "cv_block": wrap_cv(anonymized_text),
+    }
     draft = structured_call(
         "reason",
         MatchDraft,

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -43,6 +43,10 @@ class DecisionIn(BaseModel):
     reviewer: str
     comment: str | None = None
     choice: Literal["shortlist", "reject", "clear"] | None = None
+    # The reviewer's own scores, for the criteria they changed. Saved as an example for the job.
+    scores: dict[str, Annotated[int, Field(ge=0, le=5)]] | None = None
+    # With status=rejected on send_*: the AI's conclusion is wrong. Needs a comment to learn from.
+    wrong_conclusion: bool | None = None
     subject: str | None = None
     body: str | None = None
     slot_index: int | None = None
@@ -84,6 +88,18 @@ def get_approval(
     return _out(session, a)
 
 
+def _check_correction(a: Approval, body: DecisionIn) -> None:
+    match = (a.payload or {}).get("match") or {}
+    unknown = set(body.scores or {}) - {s["criterion"] for s in match.get("scores", [])}
+    if unknown:
+        raise HTTPException(422, f"not scored criteria: {sorted(unknown)}")
+    if body.wrong_conclusion:
+        if not a.action_type.startswith("send_") or body.status != "rejected" or not match:
+            raise HTTPException(422, "wrong_conclusion needs a scored CV and a stopped email")
+        if not (body.comment or "").strip():
+            raise HTTPException(422, "wrong_conclusion needs a comment with the reason")
+
+
 @router.post("/{approval_id}/decision")
 def decide(
     approval_id: uuid.UUID,
@@ -102,6 +118,7 @@ def decide(
     allowed = CHOICES.get(a.action_type)
     if allowed is not None and body.status != "rejected" and body.choice not in allowed:
         raise HTTPException(422, f"choice must be one of {sorted(allowed)}")
+    _check_correction(a, body)
     app = session.get(Application, a.application_id)
     if app is None or not app.thread_id:
         raise HTTPException(409, "application has no graph thread")

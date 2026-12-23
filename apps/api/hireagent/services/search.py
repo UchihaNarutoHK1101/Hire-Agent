@@ -18,10 +18,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.orm import Session
 
-from hireagent.db.models import Application, CandidateChunk
+from hireagent.db.models import Application, Candidate, CandidateChunk
 from hireagent.services.embeddings import Embedder, EmbeddingError
 
 MAX_CHUNK_CHARS = 320
@@ -84,11 +84,16 @@ def _split_long(line: str) -> Iterable[str]:
 def index_candidate(
     session: Session, candidate_id: uuid.UUID, anonymized_text: str, embedder: Embedder | None
 ) -> int:
-    """Replace the candidate's passages. Without an embedder they are keyword-searchable only."""
+    """Replace the candidate's passages and the vector of the whole CV. Without an embedder
+    the CV is keyword-searchable only."""
     chunks = chunk_text(anonymized_text)
     vectors: list[list[float]] | list[None] = (
-        embedder(chunks) if embedder is not None and chunks else [None] * len(chunks)
+        embedder([*chunks, anonymized_text])
+        if embedder is not None and chunks
+        else [None] * (len(chunks) + 1)
     )
+    *vectors, whole = vectors
+    session.execute(update(Candidate).where(Candidate.id == candidate_id).values(embedding=whole))
     session.execute(delete(CandidateChunk).where(CandidateChunk.candidate_id == candidate_id))
     session.add_all(
         CandidateChunk(candidate_id=candidate_id, position=i, text=chunk, embedding=vector)

@@ -33,7 +33,7 @@ from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_email
 from hireagent.graph.state import ScreeningState
 from hireagent.llm import LLMOutputError
-from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
+from hireagent.schemas import MatchResult, ParsedCV, ReviewedExample, Rubric, Slot
 from hireagent.services.audit import file_sha256
 from hireagent.services.embeddings import EmbeddingError
 from hireagent.services.pdf_text import ExtractedText
@@ -133,9 +133,14 @@ def index_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 
 
 def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+    rubric = Rubric.model_validate(state["rubric"])
+    examples = deps.store.similar_examples(
+        state["application_id"], [c.name for c in rubric.criteria], deps.example_count
+    )
     result = match_cv(
         state["anonymized_text"],
-        Rubric.model_validate(state["rubric"]),
+        rubric,
+        examples=examples,
         model=deps.reason_model,
         tracker=deps.tracker,
     )
@@ -146,11 +151,19 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         "agent:matcher",
         "score",
         state["application_id"],
-        {"total": result.total, "recommendation": result.recommendation},
+        {
+            "total": result.total,
+            "recommendation": result.recommendation,
+            "examples": [e.id for e in examples],
+        },
     )
     if result.recommendation == "shortlist":
         deps.store.set_stage(state["application_id"], "shortlisted")
-    return {"match": data, "route": result.recommendation}
+    return {
+        "match": data,
+        "route": result.recommendation,
+        "examples": [e.model_dump() for e in examples],
+    }
 
 
 def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
@@ -164,6 +177,7 @@ def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             ParsedCV.model_validate(state["parsed"]),
             Rubric.model_validate(state["rubric"]),
             MatchResult.model_validate(state["match"]),
+            examples=[ReviewedExample.model_validate(e) for e in state.get("examples", [])],
             model=deps.reason_model,
             tracker=deps.tracker,
         )

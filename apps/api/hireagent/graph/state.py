@@ -17,6 +17,10 @@ class Decision(TypedDict, total=False):
     comment: str
     # For review_* actions: what the reviewer decided.
     choice: Literal["shortlist", "reject", "clear"]
+    # The reviewer's own scores, for the criteria they changed (HA-37).
+    scores: dict[str, int]
+    # For send_* actions with status=rejected: the AI's conclusion itself is wrong.
+    wrong_conclusion: bool
     # For send_* actions with status=edited.
     subject: str
     body: str
@@ -38,7 +42,9 @@ class ScreeningState(TypedDict, total=False):
     injection: dict[str, Any]
     parsed: dict[str, Any]
     anonymized_text: str
+    examples: list[dict[str, Any]]  # reviewer-scored CVs the Matcher saw
     match: dict[str, Any]
+    reviewer_scores: dict[str, int]  # every criterion, after the reviewer's changes
     bias: dict[str, Any]
     route: Route
 

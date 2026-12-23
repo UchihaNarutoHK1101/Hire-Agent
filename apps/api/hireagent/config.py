@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # anonymised CV still shows gender, school or name.
     bias_check: bool = True
 
+    # Reviewer-scored CVs of the same job shown to the Matcher (HA-37). 0 turns it off.
+    matcher_examples: int = 3
+
     # Tracing is on only when both keys are set.
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None

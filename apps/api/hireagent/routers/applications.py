@@ -21,6 +21,7 @@ from hireagent.db.models import (
     EmailDraft,
     Job,
     Score,
+    ScoreExample,
 )
 from hireagent.db.session import get_session
 from hireagent.schemas import BiasCheck
@@ -48,6 +49,8 @@ class ApplicationDetail(BaseModel):
     injection: dict[str, Any] | None
     rubric: list[dict[str, Any]]
     score: dict[str, Any] | None
+    # What the reviewer corrected; the Matcher learns from it (HA-37).
+    example: dict[str, Any] | None
     drafts: list[dict[str, Any]]
     approvals: list[dict[str, Any]]
     audit: list[AuditOut]
@@ -67,6 +70,9 @@ def get_application(
         .where(Score.application_id == application_id)
         .order_by(Score.created_at.desc())
         .limit(1)
+    ).first()
+    example = session.scalars(
+        select(ScoreExample).where(ScoreExample.application_id == application_id)
     ).first()
     approvals = session.scalars(
         select(Approval).where(Approval.application_id == application_id)
@@ -105,6 +111,14 @@ def get_application(
             "prompt_version": score.prompt_version,
             "bias_check": score.bias_check,
             "created_at": score.created_at.isoformat(),
+        },
+        example=None
+        if example is None
+        else {
+            "scores": example.scores,
+            "verdict": example.verdict,
+            "reason": example.reason,
+            "reviewer": example.reviewer,
         },
         drafts=[
             {

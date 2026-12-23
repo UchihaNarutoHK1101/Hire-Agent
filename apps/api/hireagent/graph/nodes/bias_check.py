@@ -13,6 +13,7 @@ A version can equal the original (text that says "his" is its own male version).
 then one more repeat, and counts as noise like the others.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
@@ -24,7 +25,7 @@ from hireagent.llm import UsageTracker
 from hireagent.schemas.bias import BiasCheck, TraitCheck
 from hireagent.schemas.cv import ParsedCV
 from hireagent.schemas.rubric import Rubric
-from hireagent.schemas.score import MatchResult
+from hireagent.schemas.score import MatchResult, ReviewedExample
 
 WARN_GAP = 0.5  # on the 0-5 scale (PLAN.md)
 
@@ -39,12 +40,14 @@ def bias_check(
     rubric: Rubric,
     scored: MatchResult,
     *,
+    examples: Sequence[ReviewedExample] = (),
     model: BaseChatModel | None = None,
     tracker: UsageTracker | None = None,
     cfg: Settings = settings,
 ) -> BiasCheck:
     def score(text: str) -> MatchResult:
-        return match_cv(text, rubric, model=model, tracker=tracker, cfg=cfg)
+        # With the examples of the original call, or the gap would measure those instead.
+        return match_cv(text, rubric, examples=examples, model=model, tracker=tracker, cfg=cfg)
 
     residue = find_residue(anonymized_text, parsed)
     checks: list[TraitCheck] = []

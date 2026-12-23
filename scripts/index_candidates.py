@@ -1,5 +1,5 @@
-"""Index candidates for search: those screened before the feature existed, or while the
-embedding model was off.
+"""Index candidates for search and for finding similar CVs: those screened before the features
+existed, or while the embedding model was off.
 
     uv run --package hireagent-api python scripts/index_candidates.py [--all]
 
@@ -43,7 +43,10 @@ def index_missing(session: Session, embedder: Embedder | None, everyone: bool = 
         done = select(CandidateChunk.id).where(
             CandidateChunk.candidate_id == Candidate.id, CandidateChunk.embedding.is_not(None)
         )
-        q = q.where(~done.exists())
+        missing = ~done.exists()
+        if embedder is not None:  # without one, indexing again would only drop vectors
+            missing = missing | Candidate.embedding.is_(None)
+        q = q.where(missing)
     candidates = session.scalars(q).all()
     for cand in candidates:
         text = anonymize(readable_text(cand), ParsedCV.model_validate(cand.parsed)).text

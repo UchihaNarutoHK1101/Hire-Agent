@@ -12,6 +12,7 @@ EXPECTED_TABLES = {
     "approvals",
     "audit_logs",
     "candidate_chunks",
+    "score_examples",
 }
 
 
