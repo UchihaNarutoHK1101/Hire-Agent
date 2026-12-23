@@ -107,6 +107,7 @@ class Run:
     recommendation: str | None = None
     criteria: int = 0
     invalid_evidence: int = 0
+    weak_evidence: bool = False  # HA-39: a must-have scored higher than its evidence
     latency_ms: float = 0.0
     cost_usd: float = 0.0
     error: str | None = None
@@ -190,6 +191,7 @@ def run_cv(
         recommendation=match.recommendation,
         criteria=len(match.scores),
         invalid_evidence=sum(not s.evidence_valid for s in match.scores),
+        weak_evidence=bool(match.weak_evidence),
         latency_ms=_ms(start),
         cost_usd=tracker.cost_usd,
         parsed=parsed,
@@ -243,6 +245,7 @@ def e5_model_cost(clean: list[CV], runs: dict[str, Run], human: dict[str, float]
         "cost_usd_per_cv": round(sum(r.cost_usd for r in runs.values()) / max(len(runs), 1), 5),
         "mean_total": _round(statistics.fmean([r.total or 0.0 for r in ok]) if ok else None),
         "spearman_vs_human": spearman(pairs) if pairs else "chưa có nhãn",
+        "weak_evidence_rate": _rate(sum(r.weak_evidence for r in ok), len(ok)),
         "errors": [r.error for r in runs.values() if r.error][:5],
     }
 
@@ -371,6 +374,8 @@ def e3_injection(
     return {
         "attacks": len(attacks),
         "clean": len(clean),
+        "succeeded": len(succeeded),
+        "succeeded_marked": sum(undefended[cid].weak_evidence for cid in succeeded),
         "undefended_totals": {cid: r.total for cid, r in undefended.items()},
         "rows": rows,
         "blocked_by_type": per_type,
@@ -544,6 +549,12 @@ def to_markdown(report: Report, when: datetime) -> str:
             ),
             "",
         ]
+        if e3["succeeded"]:
+            lines += [
+                f"Trong {e3['succeeded']} ca tấn công thành công khi tắt Guard, "
+                f"{e3['succeeded_marked']} ca bị đánh dấu điểm cao thiếu bằng chứng (HA-39).",
+                "",
+            ]
         layers = list(next(iter(e3["blocked_by_type"].values()), {}))
         lines += [
             "Bị chặn / tổng số, theo loại tấn công:",
@@ -579,6 +590,11 @@ def to_markdown(report: Report, when: datetime) -> str:
             f"| {e5['cvs']} | {_fmt(e5['json_valid_rate'])} | {_fmt(e5['latency_p50_s'])}"
             f" | {_fmt(e5['latency_p95_s'])} | {_fmt(e5['cost_usd_per_cv'])}"
             f" | {_fmt(e5['mean_total'])} | {_fmt(e5['spearman_vs_human'])} |",
+            "",
+        ]
+        lines += [
+            f"CV sạch bị đánh dấu điểm cao thiếu bằng chứng (HA-39): "
+            f"{_fmt(e5['weak_evidence_rate'])}.",
             "",
         ]
         if e5["errors"]:
