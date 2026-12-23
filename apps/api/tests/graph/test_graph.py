@@ -15,7 +15,14 @@ from langgraph.types import Command
 
 from hireagent.graph.build import build_graph
 from hireagent.graph.deps import Deps, MemoryOutbox, MemoryStore, MockCalendar
-from hireagent.schemas import Criterion, EmailText, MatchDraft, ParsedCV, Rubric
+from hireagent.schemas import (
+    Criterion,
+    EmailText,
+    InterviewQuestions,
+    MatchDraft,
+    ParsedCV,
+    Rubric,
+)
 
 DATA = Path(__file__).resolve().parents[4] / "data" / "cvs" / "pdf"
 RUBRIC = Rubric(
@@ -72,8 +79,13 @@ def make(scores: list[int]) -> tuple[Any, Deps, SchemaFake]:
     parsed = ParsedCV.empty().model_copy(
         update={"full_name": "Le Quang Huy", "email": "huy.lequang@example.com"}
     )
+    questions = [
+        InterviewQuestions.Item(criterion=c.name, question=f"Kể về {c.name}?")
+        for c in RUBRIC.criteria
+    ]
     fake = SchemaFake(
         answers={
+            "InterviewQuestions": InterviewQuestions(questions=questions),
             "ParsedCV": parsed,
             "MatchDraft": match_draft(scores),
             "EmailText": EmailText(subject="HireAgent", body="Xin chào Huy"),
@@ -113,7 +125,7 @@ def test_shortlist_stops_for_approval_then_sends_invite() -> None:
     assert "__interrupt__" in out
     assert out["route"] == "shortlist" and out["action_type"] == "send_invite"
     assert len(out["slots"]) == 3
-    assert fake.calls == ["ParsedCV", "MatchDraft", "EmailText"]
+    assert fake.calls == ["ParsedCV", "MatchDraft", "InterviewQuestions", "EmailText"]
     outbox = deps.outbox
     assert isinstance(outbox, MemoryOutbox) and outbox.sent == []  # nothing before approval
 

@@ -2,7 +2,7 @@
 
     extract -> guard --flagged-----------------------------------------> prepare_approval
                      \\-> parse -> anonymize -> index -> match
-    match --shortlist-> scheduler -> writer_invite -> prepare_approval
+    match --shortlist-> scheduler -> questions -> writer_invite -> prepare_approval
           \\--reject---> writer_reject ------------> prepare_approval
           \\--review-------------------------------> prepare_approval
     prepare_approval -> approval (interrupt) -> dispatch | back to parse/scheduler/writer | END
@@ -35,6 +35,7 @@ from hireagent.graph.nodes.matcher import (
     with_recheck,
 )
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
+from hireagent.graph.nodes.questions import questions_node
 from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_email
 from hireagent.graph.state import ScreeningState
@@ -309,6 +310,7 @@ def build_graph(
     g.add_node("match", partial(match_node, deps=deps))
     g.add_node("bias_check", partial(bias_check_node, deps=deps))
     g.add_node("scheduler", partial(scheduler_node, deps=deps))
+    g.add_node("questions", partial(questions_node, deps=deps))
     g.add_node("writer_invite", partial(write_email, deps=deps, kind="invite"))
     g.add_node("writer_reject", partial(write_email, deps=deps, kind="reject"))
     g.add_node("prepare_approval", partial(prepare_approval, deps=deps))
@@ -326,7 +328,8 @@ def build_graph(
     # A scored CV: bias check, then invite, reject, or straight to the reviewer.
     g.add_edge("match", "bias_check")
     g.add_conditional_edges("bias_check", after_match)
-    g.add_edge("scheduler", "writer_invite")
+    g.add_edge("scheduler", "questions")
+    g.add_edge("questions", "writer_invite")
     g.add_edge("writer_invite", "prepare_approval")
     g.add_edge("writer_reject", "prepare_approval")
     g.add_edge("prepare_approval", "approval")

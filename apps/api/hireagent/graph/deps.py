@@ -35,6 +35,7 @@ class Store(Protocol):
     def similar_examples(
         self, application_id: str, criteria: list[str], limit: int
     ) -> list[ReviewedExample]: ...
+    def save_questions(self, application_id: str, questions: list[dict[str, str]]) -> None: ...
     def save_draft(self, application_id: str, draft: EmailDraft) -> str: ...
     def update_draft(self, draft_id: str, subject: str, body: str) -> None: ...
     def create_approval(
@@ -124,6 +125,9 @@ class MemoryStore:
         self, application_id: str, criteria: list[str], limit: int
     ) -> list[ReviewedExample]:
         return [e for a, e in self.examples.items() if a != application_id][:limit]
+
+    def save_questions(self, application_id: str, questions: list[dict[str, str]]) -> None:
+        self.rows[f"{application_id}:questions"] = questions
 
     def save_draft(self, application_id: str, draft: EmailDraft) -> str:
         draft_id = str(uuid.uuid4())

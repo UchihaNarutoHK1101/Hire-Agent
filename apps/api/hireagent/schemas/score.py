@@ -61,3 +61,13 @@ class MatchDraft(BaseModel):
         reasoning: str = Field(description="One or two sentences")
 
     scores: list[Item]
+
+
+class InterviewQuestions(BaseModel):
+    """What the LLM returns for the interviewer (HA-41)."""
+
+    class Item(BaseModel):
+        criterion: str = Field(description="Criterion name exactly as given")
+        question: str = Field(description="One open question for the candidate")
+
+    questions: list[Item]

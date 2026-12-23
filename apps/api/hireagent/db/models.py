@@ -187,6 +187,8 @@ class Application(Base):
     )
     # The recruiter's label for calibrating the job's threshold: worth an interview or not.
     interview_label: Mapped[bool | None] = mapped_column(Boolean)
+    # [{criterion, question}] for the interviewer, never sent to the candidate (HA-41).
+    interview_questions: Mapped[list[Any] | None] = mapped_column()
     # Links to the LangGraph checkpoint thread.
     thread_id: Mapped[str | None] = mapped_column(String(255), unique=True)
 

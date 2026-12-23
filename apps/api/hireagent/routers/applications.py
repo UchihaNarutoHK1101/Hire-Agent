@@ -52,6 +52,7 @@ class ApplicationDetail(BaseModel):
     score: dict[str, Any] | None
     # What the reviewer corrected; the Matcher learns from it (HA-37).
     example: dict[str, Any] | None
+    interview_questions: list[dict[str, str]]
     drafts: list[dict[str, Any]]
     approvals: list[dict[str, Any]]
     audit: list[AuditOut]
@@ -122,6 +123,7 @@ def get_application(
             "reason": example.reason,
             "reviewer": example.reviewer,
         },
+        interview_questions=app.interview_questions or [],
         drafts=[
             {
                 "id": str(d.id),

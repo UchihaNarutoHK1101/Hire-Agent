@@ -50,6 +50,7 @@ def test_pipeline_detail_and_metrics(env: dict[str, Any]) -> None:  # noqa: F811
     d = client.get(f"/applications/{good['application_id']}").json()
     assert d["score"]["per_criterion"] and d["drafts"][0]["kind"] == "invite"
     assert d["approvals"][0]["action_type"] == "send_invite"
+    assert {"criterion": "Git", "question": "Kể về Git?"} in d["interview_questions"]
     assert "request_approval" in [a["action"] for a in d["audit"]]
 
     flagged = client.get(f"/applications/{attack['application_id']}").json()
@@ -180,7 +181,11 @@ def test_run_that_failed_can_be_screened_again_and_continues(
     fake.calls.clear()
     out = screen_existing_sync(app_id)
     assert out["status"] == "waiting_approval"
-    assert fake.calls == ["MatchDraft", "EmailText"]  # parsing is not done twice
+    assert fake.calls == [
+        "MatchDraft",
+        "InterviewQuestions",
+        "EmailText",
+    ]  # parsing is not done twice
     with env["sessions"]() as s:
         assert pending_applications(s, uuid.UUID(env["job_id"])) == []
 

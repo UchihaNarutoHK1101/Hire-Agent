@@ -108,6 +108,7 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
             "score",
             "bias_check",
             "propose_slots",
+            "suggest_questions",
             "draft_invite",
             "request_approval",
             "decision_approved",

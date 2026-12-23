@@ -101,6 +101,10 @@ class SqlStore:
         with self._session() as s:
             return similar_examples(s, uuid.UUID(application_id), criteria, limit)
 
+    def save_questions(self, application_id: str, questions: list[dict[str, str]]) -> None:
+        with self._session() as s, s.begin():
+            s.get_one(Application, uuid.UUID(application_id)).interview_questions = questions
+
     def save_draft(self, application_id: str, draft: EmailDraftSchema) -> str:
         with self._session() as s, s.begin():
             row = EmailDraft(
