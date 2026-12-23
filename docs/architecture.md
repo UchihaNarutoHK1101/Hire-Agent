@@ -20,7 +20,7 @@ Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), th
 | `apply_decision` | Chuyển lựa chọn của người duyệt thành bước tiếp theo | không |
 | `dispatch` | Tạo lịch + gửi email qua MCP (MCP kiểm tra approval lần nữa) | không |
 
-Ngưỡng: shortlist khi tổng ≥ 3,5 và không tiêu chí bắt buộc nào dưới 2; reject khi tổng < 2, hoặc có tiêu chí bắt buộc dưới 2 và tổng < 3,5; còn lại vào hàng chờ duyệt.
+Ngưỡng (3,5 là mặc định, mỗi vị trí chỉnh được ở `jobs.shortlist_threshold`): shortlist khi tổng ≥ 3,5 và không tiêu chí bắt buộc nào dưới 2; reject khi tổng < 2, hoặc có tiêu chí bắt buộc dưới 2 và tổng < 3,5; còn lại vào hàng chờ duyệt.
 
 ## Tiến trình
 - `api` (FastAPI): REST cho dashboard. Quyết định của người duyệt chạy tiếp graph ngay trong request (`resume_run`).

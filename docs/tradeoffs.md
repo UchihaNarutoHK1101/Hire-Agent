@@ -190,3 +190,17 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **`bias_check`** chấm lại với đúng các ví dụ của lần chấm gốc, nếu không độ lệch sẽ đo cả ảnh hưởng của ví dụ.
 
 **Cách đo.** `evals/examples.py` lấy các CV đã sửa điểm trong DB, chấm lại từng CV với 0, 2, 3 ví dụ khác. Cần ít nhất 4 CV đã sửa trong một vị trí. Chưa có số: chưa có dữ liệu sửa điểm và máy cloud không có Ollama. Các CV này là những CV AI chấm sai nên chỉ so được các dòng với nhau.
+
+## 2026-12-23 · HA-38 Mức điểm riêng cho từng vị trí
+
+**Lưu ở đâu.** Cột `jobs.shortlist_threshold` (null là 3,5) thay vì `jobs.rubric.thresholds` như bản nháp kế hoạch, vì `rubric` là một danh sách tiêu chí. Nhãn nằm ở `applications.interview_label`. Mỗi dòng `scores` nhớ mức đã dùng để giao diện hiện đúng kết luận lúc chấm.
+
+**Đánh dấu nhãn không tự đổi mức.** Hệ thống gợi ý ngay sau mỗi nhãn, nhưng người dùng bấm "Dùng mức X" thì mới đổi và ghi audit `calibrate_threshold`. Nếu tự đổi thì mức nhảy qua lại trong lúc đang đánh dấu.
+
+**Chọn mức nào khi nhiều mức khớp như nhau.** Giữ 3,5 nếu 3,5 nằm trong nhóm khớp nhất; không thì lấy giữa khoảng gần 3,5 nhất, để mức không nằm sát điểm của một CV. Cần ít nhất 5 nhãn và có cả hai loại: chỉ toàn "nên phỏng vấn" thì mức nào thấp cũng đúng.
+
+**Con số thật thà hơn.** Độ khớp trên chính các nhãn dùng để chọn mức luôn đẹp, nên giao diện hiện thêm số đoán đúng khi bỏ từng nhãn ra (leave-one-out). Điểm của AI chỉ hiện sau khi người dùng đã đánh dấu, để nhãn không bị điểm dẫn dắt.
+
+**Điểm tổng tính lại** từ điểm từng tiêu chí với trọng số hiện tại. CV chấm bằng bộ tiêu chí khác và CV từng bị gắn cờ không được tính.
+
+**Phạm vi.** Chỉ CV bắt đầu chấm sau khi đổi mới dùng mức mới, giống cách rubric hoạt động; CV đang dừng chờ duyệt giữ mức cũ. Mức từ chối vẫn là dưới 2. Tiêu chí bắt buộc dưới 2 vẫn không được mời ở bất kỳ mức nào.

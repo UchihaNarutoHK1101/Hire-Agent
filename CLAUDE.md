@@ -12,7 +12,8 @@ Xong HA-01 đến HA-33, trừ: HA-09 (chấm tay, hoãn tới khi có người 
 |---|---|
 | HA-36 Bắt chữ ẩn | xong (chưa chạy bộ ResumeShield) |
 | HA-37 Học từ lần sửa điểm | xong (chưa đo với model thật) |
-| HA-38 đến HA-42 | chưa làm |
+| HA-38 Mức điểm riêng mỗi vị trí | xong (chưa có số đo từ nhãn thật) |
+| HA-39 đến HA-42 | chưa làm |
 
 ## Lệnh
 - `make install` — `uv sync --all-packages` + `pnpm install` trong `apps/web`
