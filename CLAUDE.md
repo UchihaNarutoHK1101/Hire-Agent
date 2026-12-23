@@ -15,7 +15,8 @@ Xong HA-01 đến HA-33, trừ: HA-09 (chấm tay, hoãn tới khi có người 
 | HA-38 Mức điểm riêng mỗi vị trí | xong (chưa có số đo từ nhãn thật) |
 | HA-39 Đánh dấu điểm cao thiếu bằng chứng | xong (chưa đo với model thật) |
 | HA-40 Chấm lại CV sát mức điểm | xong (chưa đo với model thật) |
-| HA-41 đến HA-42 | chưa làm |
+| HA-41 Gợi ý câu hỏi phỏng vấn | xong (chưa chạy với model thật) |
+| HA-42 | chưa làm |
 
 ## Lệnh
 - `make install` — `uv sync --all-packages` + `pnpm install` trong `apps/web`

@@ -226,3 +226,13 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Lần hai lỗi** (model trả lời sai định dạng) thì giữ điểm lần đầu và ghi audit `recheck_failed`.
 
 **Tốn thêm một lượt gọi LLM** cho mỗi CV sát mức; tắt bằng `SCORE_RECHECK=false`. Eval E6 giờ báo số CV đổi kết luận giữa các lần chấm, tính riêng cho CV sát mức.
+
+## 2026-12-23 · HA-41 Gợi ý câu hỏi phỏng vấn
+
+**AI nhận gì.** Tên vị trí, và với mỗi tiêu chí: tên, mô tả, điểm, có thiếu bằng chứng không. Mô tả nhiều hơn kế hoạch một chút, nhưng do người tuyển dụng viết, không đến từ CV. Lý do và trích dẫn của Matcher không được đưa vào, vì chúng chứa hoặc phỏng theo chữ trong CV.
+
+**Chọn tiêu chí bằng code.** Điểm từ 3 trở xuống hoặc bị đánh dấu thiếu bằng chứng, tối đa 5, tiêu chí bắt buộc trước. Không đủ 3 thì thêm tiêu chí điểm thấp nhất còn lại. Nếu người duyệt đã sửa điểm thì dùng điểm đã sửa.
+
+**Lưu ở `applications.interview_questions`**, không ở `interviews`: dòng `interviews` chỉ có sau khi người duyệt đồng ý và lịch được tạo.
+
+**Không chặn thư mời.** AI trả lời sai định dạng thì ghi audit `questions_failed` và đi tiếp.

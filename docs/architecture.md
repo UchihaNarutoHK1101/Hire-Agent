@@ -15,6 +15,7 @@ Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), th
 | `match` | Lấy tối đa 3 CV cùng vị trí, giống nhất, đã được người duyệt sửa điểm làm ví dụ. Điểm 0–5 mỗi tiêu chí + trích dẫn; tổng có trọng số; shortlist / reject / review | reason |
 | `bias_check` | Tìm dấu vết giới tính, trường, tên còn sót; có thì chấm lại hai phiên bản đối nghịch và cảnh báo. Không đổi điểm hay luồng | reason, chỉ khi có dấu vết |
 | `scheduler` | Đề xuất khung giờ trống (MCP `calendar.find_slots`), chưa đặt lịch | không |
+| `questions` | Viết 3 đến 5 câu hỏi cho người phỏng vấn từ tên, mô tả và điểm của tiêu chí yếu nhất. Không đọc CV. Trả lời sai định dạng thì bỏ qua | reason |
 | `writer_invite`, `writer_reject` | Soạn email | reason |
 | `prepare_approval`, `approval` | Tạo approval, `interrupt` chờ người duyệt | không |
 | `apply_decision` | Chuyển lựa chọn của người duyệt thành bước tiếp theo | không |

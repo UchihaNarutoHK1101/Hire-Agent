@@ -30,6 +30,7 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 - **Mức điểm riêng cho từng vị trí.** Trong tab Rubric, đánh dấu 5 đến 10 CV là "nên phỏng vấn" hoặc "không"; hệ thống tìm mức điểm qua vòng khớp với bạn nhất. Chưa chỉnh thì dùng 3,5.
 - **Chấm lại CV sát mức.** CV cách mức qua không quá 0,5 điểm được chấm lần hai. Hai lần lệch hơn 0,75 hoặc ra kết luận khác nhau thì CV chờ bạn quyết định.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch. Sau khi chấm, node `bias_check` tìm dấu vết còn sót; nếu có thì chấm lại với hồ sơ hoán đổi và cảnh báo người duyệt khi điểm lệch.
+- **Gợi ý câu hỏi phỏng vấn.** Với CV được đề xuất mời, AI viết 3 đến 5 câu hỏi về tiêu chí điểm thấp hoặc thiếu bằng chứng. AI này không đọc CV, và câu hỏi không bao giờ gửi cho ứng viên.
 - **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email và chọn khung giờ trước khi gửi.
 - **Tìm ứng viên bằng câu hỏi.** "ai từng làm RAG?" trả về ứng viên kèm đoạn trích từ CV. Kết hợp tìm theo nghĩa (bge-m3 + pgvector, hỏi tiếng Việt ra CV tiếng Anh) và theo tên riêng (full-text). Chỉ lập chỉ mục văn bản đã qua Guard và ẩn danh. Xem [cách làm và số đo](docs/semantic-search.md).
 - **MCP server riêng** cho ATS, Calendar và Gmail. Tool gửi thư tự kiểm tra lại approval trong DB. Backend mặc định là `mock`; backend `google` chỉ tạo **draft** Gmail, không bao giờ gửi thẳng.
@@ -47,7 +48,7 @@ flowchart LR
     parse --> anonymize[anonymize<br/>ẩn PII]
     anonymize --> index[index<br/>đoạn trích + embedding]
     index --> match{match<br/>LLM: điểm + bằng chứng}
-    match -- shortlist --> scheduler[scheduler<br/>tìm khung giờ] --> invite[writer<br/>thư mời]
+    match -- shortlist --> scheduler[scheduler<br/>tìm khung giờ] --> questions[questions<br/>câu hỏi phỏng vấn] --> invite[writer<br/>thư mời]
     match -- reject --> reject[writer<br/>thư từ chối]
     match -- phân vân --> approval
     invite --> approval[approval<br/>người duyệt]
