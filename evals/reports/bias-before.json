@@ -1,0 +1,73 @@
+{
+  "leaks": {
+    "cvs": 40,
+    "raw": {
+      "gender": 12,
+      "school": 36,
+      "name": 40
+    },
+    "anonymized": {
+      "gender": 1,
+      "school": 6,
+      "name": 0
+    },
+    "protected_cvs": 33,
+    "leaks": {
+      "cv-ai-02": {
+        "school": [
+          "ĐH",
+          "Khoa",
+          "học",
+          "Tự",
+          "nhiên"
+        ]
+      },
+      "cv-ai-04": {
+        "school": [
+          "University",
+          "Information",
+          "Technology",
+          "VNU"
+        ]
+      },
+      "cv-be-06": {
+        "school": [
+          "Manoharbhai",
+          "Patel",
+          "Institute",
+          "Engineering"
+        ]
+      },
+      "cv-da-06": {
+        "school": [
+          "A.I.S.S.M.S",
+          "College",
+          "Engineering"
+        ]
+      },
+      "cv-fe-02": {
+        "school": [
+          "University",
+          "Technology",
+          "VNU",
+          "HCM"
+        ]
+      },
+      "cv-ops-01": {
+        "school": [
+          "Akbar",
+          "Peerbhoy",
+          "College",
+          "Comm",
+          "Eco"
+        ]
+      },
+      "cv-ops-06": {
+        "gender": [
+          "his",
+          "his"
+        ]
+      }
+    }
+  }
+}

@@ -24,6 +24,7 @@ class Store(Protocol):
     def save_injection(self, application_id: str, verdict: dict[str, Any]) -> None: ...
     def save_parsed(self, application_id: str, parsed: dict[str, Any]) -> None: ...
     def save_score(self, application_id: str, match: dict[str, Any]) -> None: ...
+    def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None: ...
     def save_draft(self, application_id: str, draft: EmailDraft) -> str: ...
     def update_draft(self, draft_id: str, subject: str, body: str) -> None: ...
     def create_approval(
@@ -63,6 +64,7 @@ class Deps:
     classifier: Classifier | None = None
     use_classifier: bool = True
     use_judge: bool = True
+    check_bias: bool = True
     tracker: UsageTracker = field(default_factory=UsageTracker)
     interview_minutes: int = 45
     slot_count: int = 3
@@ -90,6 +92,9 @@ class MemoryStore:
 
     def save_score(self, application_id: str, match: dict[str, Any]) -> None:
         self.rows[f"{application_id}:score"] = match
+
+    def save_bias_check(self, application_id: str, check: dict[str, Any]) -> None:
+        self.rows[f"{application_id}:bias"] = check
 
     def save_draft(self, application_id: str, draft: EmailDraft) -> str:
         draft_id = str(uuid.uuid4())

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from hireagent.graph.nodes.anonymizer import anonymize, anonymize_text
+from hireagent.guardrails.identity import find_residue
 from hireagent.schemas import Education, ParsedCV
 from hireagent.services.pdf_text import extract_text
 
@@ -51,6 +52,51 @@ def test_no_pii_left(row: dict[str, str]) -> None:
     assert "[CANDIDATE]" in result.text
     assert result.parsed.full_name is None and result.parsed.email is None
     assert all(e.school == "[SCHOOL]" for e in result.parsed.education)
+
+
+@pytest.mark.parametrize("row", ROWS, ids=[r["id"] for r in ROWS])
+def test_no_piece_of_the_identity_left(row: dict[str, str]) -> None:
+    """The test above looks for whole values; a name broken over two lines passed it."""
+    parsed, _ = parsed_from_source(row["id"])
+    raw = extract_text(DATA / row["pdf"]).text
+    text = anonymize(raw, parsed).text
+    residue = find_residue(text, parsed)
+    # cv-ops-06 says "his" about somebody else; the detector cannot know, the bias check rescores.
+    assert [r.text for r in residue] == (["his", "his"] if row["id"] == "cv-ops-06" else [])
+
+
+def with_school(school: str) -> ParsedCV:
+    e = Education(school=school, degree=None, field=None, start=None, end=None, gpa=None)
+    return ParsedCV.empty().model_copy(update={"education": [e]})
+
+
+@pytest.mark.parametrize(
+    ("school", "text", "expected"),
+    [
+        (  # the date column to the right lands inside a wrapped name
+            "University of Information Technology – VNU-HCM",
+            "University of Information Technology – VNU-09/2022 –\nHCM 06/2026\nGPA 3.4",
+            "[SCHOOL] 09/2022 06/2026\nGPA 3.4",
+        ),
+        (  # two dates side by side must not turn into a phone number
+            "Pune Vidyarthi Griha College",
+            "Pune Vidyarthi 2006-09 –\n2011-08 Griha College",
+            "[SCHOOL] 2006-09 – 2011-08",
+        ),
+        (  # shortened elsewhere in the CV
+            "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
+            "Trợ giảng tại Đại học Khoa học Tự nhiên",
+            "Trợ giảng tại [SCHOOL]",
+        ),
+        (  # a two-word alias is too short to be sure of
+            "Science College, Pune",
+            "Taught a science college prep class",
+            "Taught a science college prep class",
+        ),
+    ],
+)
+def test_schools_in_other_shapes(school: str, text: str, expected: str) -> None:
+    assert anonymize_text(text, with_school(school))[0] == expected
 
 
 def test_keeps_work_content_and_dates() -> None:

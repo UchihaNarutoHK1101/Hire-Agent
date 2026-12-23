@@ -76,6 +76,50 @@ def _replace_values(text: str, values: list[str], kind: str, counts: Counter[str
     return text
 
 
+# A date column to the right of the name lands inside it when the name wraps:
+# "University of Information Technology – VNU-09/2022 –\nHCM 06/2026".
+_DATE = r"(?:\d{1,2}/)?(?:19|20)\d{2}(?:-\d{2})?"
+_SCHOOL_GAP = rf"(?:\s*(?:{_DATE}|[–-]))*\s*"
+_DATE_RE = re.compile(_DATE)
+_SCHOOL_WORD_RE = re.compile(
+    r"\b(university|college|institute|school|academy|đh|đại học|học viện|cao đẳng)\b", _F
+)
+
+
+def _school_names(school: str) -> set[str]:
+    """The name as parsed, and the ways a CV shortens it elsewhere: "ĐH Khoa học Tự nhiên" for
+    "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM"."""
+    out = {school}
+    for part in re.split(r"[,()]|\s[–-]\s", school):
+        part = re.sub(r"^\s*trường\s+(?=đh|đại học)", "", part, flags=_F).strip()
+        # Without a word like "university" the part may be a city or a common word; two words
+        # such as "Science College" are too short to be sure of.
+        if _SCHOOL_WORD_RE.search(part) and len(part.split()) >= 3:
+            out.add(part)
+    for name in list(out):
+        out.add(re.sub(r"\bđại học\b", "ĐH", name, flags=_F))
+        out.add(re.sub(r"\bđh\b", "Đại học", name, flags=_F))
+    return out
+
+
+def _replace_schools(text: str, schools: list[str], counts: Counter[str]) -> str:
+    names = {v for s in schools for n in _school_names(s) for v in _variants(n)}
+    for name in sorted(names, key=len, reverse=True):
+        words = re.findall(r"[^\s–-]+", name)
+        pattern = re.compile(
+            r"(?<!\w)" + _SCHOOL_GAP.join(map(re.escape, words)) + r"(?!\w)", re.IGNORECASE
+        )
+
+        def mask(m: re.Match[str]) -> str:
+            # The dates belong to the CV, not to the name: keep them after the placeholder.
+            dates = " – ".join(_DATE_RE.findall(m[0]))
+            return f"{PLACEHOLDERS['school']} {dates}".strip()
+
+        text, n = pattern.subn(mask, text)
+        counts["school"] += n
+    return text
+
+
 def _sub(regex: re.Pattern[str], kind: str, text: str, counts: Counter[str]) -> str:
     text, n = regex.subn(PLACEHOLDERS[kind], text)
     counts[kind] += n
@@ -87,7 +131,7 @@ def anonymize_text(text: str, parsed: ParsedCV) -> tuple[str, dict[str, int]]:
     # Order matters: schools before locations ("University of Danang" before "Da Nang").
     text = _sub(URL_RE, "url", text, counts)
     text = _sub(EMAIL_RE, "email", text, counts)
-    text = _replace_values(text, [e.school for e in parsed.education if e.school], "school", counts)
+    text = _replace_schools(text, [e.school for e in parsed.education if e.school], counts)
     if parsed.full_name:
         text = _replace_values(text, [parsed.full_name], "name", counts)
     text = _sub(BIRTH_RE, "birth", text, counts)

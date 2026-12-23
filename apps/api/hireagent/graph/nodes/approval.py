@@ -31,6 +31,7 @@ def prepare_approval(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         "action_type": action,
         "route": state.get("route"),
         "match": state.get("match"),
+        "bias": state.get("bias"),
         "injection": state.get("injection"),
         "draft": state.get("draft"),
         "draft_id": state.get("draft_id"),

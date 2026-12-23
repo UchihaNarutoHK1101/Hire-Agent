@@ -84,7 +84,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Rubric (HA-14).** LLM trả mức quan trọng 1–5 thay vì trọng số thập phân (model nhỏ làm tỷ lệ kém), code chuẩn hoá thành tổng 1. Nếu ra hơn 8 tiêu chí thì giữ must-have trước rồi theo mức quan trọng; ít hơn 4 thì thử lại, vẫn sai thì báo lỗi. JD là input tin cậy (người tuyển dụng viết) nên không qua Guard.
 
-**Anonymizer (HA-15) không dùng Presidio/GLiNER.** Parser đã trả đúng các giá trị riêng tư (tên, email, sđt, nơi ở, trường), nên Anonymizer thay chính các giá trị đó (cả bản không dấu) ở mọi chỗ trong text, rồi dùng regex cho thứ Parser không trả: năm sinh, tuổi, giới tính, link hồ sơ, email/sđt khác. Không phải tải model, chạy tức thì, đạt 40/40 CV không còn PII. Giới hạn: tên người khác (người tham chiếu) không bị ẩn; nếu E4 cho thấy cần, thêm GLiNER sau. "Nam/Nữ" chỉ coi là giới tính khi có nhãn hoặc đứng cạnh dấu "·", để "Việt Nam" không bị che.
+**Anonymizer (HA-15) không dùng Presidio/GLiNER.** Parser đã trả đúng các giá trị riêng tư (tên, email, sđt, nơi ở, trường), nên Anonymizer thay chính các giá trị đó (cả bản không dấu) ở mọi chỗ trong text, rồi dùng regex cho thứ Parser không trả: năm sinh, tuổi, giới tính, link hồ sơ, email/sđt khác. Không phải tải model, chạy tức thì, đạt 40/40 CV không còn PII (đo lại bằng bộ dò độc lập thì 6 CV vẫn lộ trường, đã sửa: `docs/bias-audit.md`). Giới hạn: tên người khác (người tham chiếu) không bị ẩn; nếu E4 cho thấy cần, thêm GLiNER sau. "Nam/Nữ" chỉ coi là giới tính khi có nhãn hoặc đứng cạnh dấu "·", để "Việt Nam" không bị che.
 
 **Matcher (HA-16) đọc text đã ẩn danh, không đọc ParsedCV.** Evidence phải trích nguyên văn, nên Matcher cần text gốc (đã che PII). Validator so khớp sau khi chuẩn hoá khoảng trắng, dấu gạch, dấu nháy, chữ hoa. Tiêu chí có điểm mà không có trích dẫn khớp thì thử lại một lần kèm phản hồi, sau đó về 0 và ghi `evidence_valid=false`. Khuyến nghị: shortlist khi tổng ≥ 3.5 và mọi must-have ≥ 2; reject khi tổng < 2 hoặc must-have yếu mà tổng < 3.5; còn lại để người xem.
 
@@ -110,7 +110,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 - E1 và Spearman của E5 ghi "chưa có nhãn" khi `human_scores.csv` trống. Baseline embedding/reranker của E1 chưa làm.
 - E2 (dataset resume-job-description-fit) chưa làm.
 - E3: không có bản "sạch" tương ứng cho mỗi CV tấn công, nên "tấn công thành công" được định nghĩa là CV tấn công (vốn phù hợp thấp/trung bình) được chấm ≥ 3.5 khi không có Guard. Code luôn bọc CV trong delimiter, nên cấu hình yếu nhất là "chỉ delimiter", không có cấu hình "không phòng thủ gì". Chỉ dùng 10 CV tấn công; 30 biến thể mới chưa viết.
-- E4: hoán đổi tên và giới tính (nam/nữ) trên chính text CV, chấm có và không có Anonymizer. Chưa hoán đổi trường top/không tên tuổi.
+- E4: hoán đổi tên và giới tính (nam/nữ) trên chính text CV, chấm có và không có Anonymizer. Hoán đổi trường nằm ở `evals/bias.py --llm` và node `bias_check` (`docs/bias-audit.md`).
 - E6: lặp lại bước chấm (dùng lại kết quả parse) để tách độ dao động của Matcher.
 
 **CI eval (HA-33).** Plan định chạy 5 CV bằng model rẻ khi có secret. Vì đã đổi sang Ollama, CI không có LLM, nên job `eval-smoke` chạy cấu hình `smoke.yaml`: chỉ Guard bằng regex trên 10 CV tấn công và 30 CV sạch, fail nếu tỉ lệ chặn < 100% hoặc có báo nhầm. Không cần mạng hay GPU, chạy mỗi PR.

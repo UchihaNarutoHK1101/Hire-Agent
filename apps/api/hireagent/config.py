@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # Guard layer 2 (needs the `ml` dependency group). Empty string disables it.
     guard_classifier_model: str = "MinhNghia/Llama-Prompt-Guard-2-86M-vi"
 
+    # Check every score for bias (graph node `bias_check`). Costs LLM calls only when the
+    # anonymised CV still shows gender, school or name.
+    bias_check: bool = True
+
     # Tracing is on only when both keys are set.
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None

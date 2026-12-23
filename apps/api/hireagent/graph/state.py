@@ -38,6 +38,7 @@ class ScreeningState(TypedDict, total=False):
     parsed: dict[str, Any]
     anonymized_text: str
     match: dict[str, Any]
+    bias: dict[str, Any]
     route: Route
 
     slots: list[dict[str, Any]]

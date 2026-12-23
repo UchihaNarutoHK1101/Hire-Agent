@@ -1,0 +1,24 @@
+{
+  "leaks": {
+    "cvs": 40,
+    "raw": {
+      "gender": 12,
+      "school": 36,
+      "name": 40
+    },
+    "anonymized": {
+      "gender": 1,
+      "school": 0,
+      "name": 0
+    },
+    "protected_cvs": 39,
+    "leaks": {
+      "cv-ops-06": {
+        "gender": [
+          "his",
+          "his"
+        ]
+      }
+    }
+  }
+}

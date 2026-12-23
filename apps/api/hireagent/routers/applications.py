@@ -23,6 +23,7 @@ from hireagent.db.models import (
     Score,
 )
 from hireagent.db.session import get_session
+from hireagent.schemas import BiasCheck
 from hireagent.worker import candidate_file
 
 router = APIRouter(tags=["applications"])
@@ -102,6 +103,7 @@ def get_application(
             "per_criterion": score.per_criterion,
             "model": score.model,
             "prompt_version": score.prompt_version,
+            "bias_check": score.bias_check,
             "created_at": score.created_at.isoformat(),
         },
         drafts=[
@@ -169,6 +171,12 @@ def metrics(session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]
         select(func.count()).select_from(Candidate).where(Candidate.injection_flag.is_(True))
     )
     avg_total = session.scalar(select(func.avg(Score.total)))
+    checks = [
+        BiasCheck.model_validate(b)
+        for b in session.scalars(select(Score.bias_check).where(Score.bias_check.is_not(None)))
+        if b
+    ]
+    rescored = [c.gap for b in checks for c in b.checks if not c.protected]
     edited = by_approval.get(ApprovalStatus.EDITED.value, 0)
     decided = sum(n for s, n in by_approval.items() if s != ApprovalStatus.PENDING.value)
     return {
@@ -177,6 +185,12 @@ def metrics(session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]
         "approvals": by_approval,
         "injection_flagged": int(flagged or 0),
         "avg_score": round(float(avg_total), 2) if avg_total is not None else None,
+        "bias": {
+            "checked": len(checks),
+            "protected": sum(all(c.protected for c in b.checks) for b in checks),
+            "warnings": sum(any(c.warning for c in b.checks) for b in checks),
+            "mean_gap": round(sum(rescored) / len(rescored), 3) if rescored else None,
+        },
         "edit_rate": round(edited / decided, 3) if decided else None,
         "jobs": int(session.scalar(select(func.count()).select_from(Job)) or 0),
     }

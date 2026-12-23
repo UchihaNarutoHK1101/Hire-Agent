@@ -9,6 +9,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
+from hireagent.config import settings
 from hireagent.db.models import Application
 from hireagent.db.session import SessionLocal
 from hireagent.graph.build import build_graph, postgres_checkpointer
@@ -19,7 +20,12 @@ from hireagent.services.store import SqlStore
 
 
 def default_deps() -> Deps:
-    return Deps(store=SqlStore(SessionLocal), calendar=McpCalendar(), outbox=McpOutbox())
+    return Deps(
+        check_bias=settings.bias_check,
+        store=SqlStore(SessionLocal),
+        calendar=McpCalendar(),
+        outbox=McpOutbox(),
+    )
 
 
 @contextmanager

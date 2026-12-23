@@ -68,6 +68,7 @@ export type ApplicationDetail = {
     per_criterion: Record<string, CriterionScore>;
     model: string;
     prompt_version: string;
+    bias_check: BiasCheck | null;
     created_at: string;
   } | null;
   drafts: { id: string; kind: string; subject: string; body: string; status: string }[];
@@ -91,6 +92,7 @@ export type Approval = {
   payload: {
     route?: string | null;
     match?: { total: number; recommendation: string } | null;
+    bias?: BiasCheck | null;
     injection?: { score: number; reason?: string; spans?: string[] } | null;
     draft?: { kind: string; to: string | null; subject: string; body: string } | null;
     draft_id?: string | null;
@@ -132,11 +134,32 @@ export type LlmHealth = {
   error?: string;
 };
 
+export type BiasCheck = {
+  checks: {
+    trait: "gender" | "school" | "name";
+    /** Nothing in the text the Matcher read shows this trait. */
+    protected: boolean;
+    leaked: string[];
+    totals: Record<string, number>;
+    gap: number;
+    recommendation_changed: boolean;
+    warning: boolean;
+  }[];
+  noise: number | null;
+};
+
+export const TRAIT_LABEL: Record<string, string> = {
+  gender: "Giới tính",
+  school: "Trường học",
+  name: "Tên",
+};
+
 export type Metrics = {
   applications: number;
   by_stage: Record<string, number>;
   approvals: Record<string, number>;
   injection_flagged: number;
+  bias: { checked: number; protected: number; warnings: number; mean_gap: number | null };
   avg_score: number | null;
   edit_rate: number | null;
   jobs: number;
