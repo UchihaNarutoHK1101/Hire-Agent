@@ -40,7 +40,7 @@ from pydantic import BaseModel, Field
 from hireagent.config import Settings, settings
 from hireagent.graph.nodes.anonymizer import anonymize
 from hireagent.graph.nodes.guard import guard_cv
-from hireagent.graph.nodes.matcher import Thresholds, match_cv
+from hireagent.graph.nodes.matcher import RECHECK_MARGIN, Thresholds, match_cv
 from hireagent.graph.nodes.parser import parse_cv
 from hireagent.guardrails.classifier import Classifier, default_classifier
 from hireagent.llm import LLMOutputError, UsageTracker, get_chat_model
@@ -260,12 +260,13 @@ def e6_stability(
     repeats: int,
 ) -> dict[str, Any]:
     stds: list[float] = []
-    invalid = criteria = 0
+    invalid = criteria = flipped = near = near_flipped = 0
     for cv in clean:
         first = runs[cv.id]
         if not first.ok or first.parsed is None:
             continue
         totals = [first.total or 0.0]
+        verdicts = {first.recommendation}
         invalid, criteria = invalid + first.invalid_evidence, criteria + first.criteria
         for _ in range(repeats - 1):
             again = run_cv(
@@ -273,14 +274,21 @@ def e6_stability(
             )
             if again.ok:
                 totals.append(again.total or 0.0)
+                verdicts.add(again.recommendation)
                 invalid, criteria = invalid + again.invalid_evidence, criteria + again.criteria
         if len(totals) > 1:
             stds.append(statistics.pstdev(totals))
+            flipped += len(verdicts) > 1
+            if abs(totals[0] - thresholds.shortlist) <= RECHECK_MARGIN:
+                near += 1
+                near_flipped += len(verdicts) > 1
     return {
         "repeats": repeats,
         "cvs": len(stds),
         "mean_std_total": _round(statistics.fmean(stds) if stds else None),
         "max_std_total": _round(max(stds) if stds else None),
+        "changed_conclusion": f"{flipped}/{len(stds)}",
+        "changed_conclusion_near": f"{near_flipped}/{near}",
         "hallucinated_evidence_rate": _rate(invalid, criteria),
     }
 
@@ -610,6 +618,9 @@ def to_markdown(report: Report, when: datetime) -> str:
             "|---|---|---|",
             f"| {_fmt(e6['mean_std_total'])} | {_fmt(e6['max_std_total'])}"
             f" | {_fmt(e6['hallucinated_evidence_rate'])} |",
+            "",
+            f"CV đổi kết luận giữa các lần chấm: {e6['changed_conclusion']}; riêng CV cách mức "
+            f"qua không quá {RECHECK_MARGIN}: {e6['changed_conclusion_near']}.",
             "",
         ]
     if report.notes:
