@@ -204,3 +204,15 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Điểm tổng tính lại** từ điểm từng tiêu chí với trọng số hiện tại. CV chấm bằng bộ tiêu chí khác và CV từng bị gắn cờ không được tính.
 
 **Phạm vi.** Chỉ CV bắt đầu chấm sau khi đổi mới dùng mức mới, giống cách rubric hoạt động; CV đang dừng chờ duyệt giữ mức cũ. Mức từ chối vẫn là dưới 2. Tiêu chí bắt buộc dưới 2 vẫn không được mời ở bất kỳ mức nào.
+
+## 2026-12-23 · HA-39 Đánh dấu điểm cao thiếu bằng chứng
+
+**Không đổi điểm.** Chỉ đánh dấu (`scores[].warnings`) và đổi shortlist thành chờ duyệt khi tiêu chí bắt buộc bị đánh dấu. CV đang ở mức từ chối vẫn vậy: email từ chối cũng phải qua người duyệt, và ghi chú hiện ngay trên thẻ đó.
+
+**Trích dẫn ngắn.** Chỉ tính khi không có trích dẫn nào đủ 30 ký tự. Một trích dẫn dài kèm vài trích dẫn ngắn là bình thường.
+
+**Lý do nhắc kỹ năng không có trong trích dẫn.** Hẹp hơn câu chữ trong kế hoạch: đánh dấu khi không kỹ năng nào trong lý do được trích dẫn, hoặc có kỹ năng không hề có trong CV. Matcher chỉ trích tối đa 3 đoạn, nên kỹ năng có trong CV mà chưa được trích là chuyện thường. Chỉ xét điểm 4, 5 và tên kỹ năng lấy từ rubric, bỏ từ chung ("database", "API") và các câu nói ứng viên thiếu kỹ năng đó.
+
+**Đoạn nghi gian lận.** Lấy từ mọi tín hiệu của Guard, kể cả khi CV được cho qua hoặc người duyệt bỏ cờ. 30 CV sạch hiện không có tín hiệu nào (chỉ chạy rule).
+
+**Prompt `matcher.v4`.** Thêm một câu: điểm 4, 5 phải trích cả cụm cho thấy kết quả. Prompt cũ cho phép trích "vài từ", nên luật 30 ký tự sẽ đánh dấu nhầm nhiều. Tỉ lệ đánh dấu nhầm với `qwen3.5:9b` chưa đo; eval E5 giờ báo tỉ lệ này trên CV sạch, E3 báo số ca tấn công thành công bị đánh dấu.
