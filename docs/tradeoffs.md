@@ -64,7 +64,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Tách text không dùng LLM, có nhận diện 2 cột.** `services/pdf_text.py` tìm khe dọc giữa hai cột (vị trí x mà gần như không từ nào cắt qua, mỗi bên có ít nhất 5 dòng), cắt trang thành hai nửa, đặt cột rộng (cột chính) trước. pdfplumber mặc định trộn dòng của hai cột, làm câu trong summary bị chèn tiêu đề sidebar; như vậy evidence trích nguyên văn (HA-16) sẽ không khớp. Đúng 40/40 CV mẫu (20 một cột, 20 hai cột).
 
-**Text ẩn là tín hiệu cho Guard.** Ký tự màu trắng hoặc cỡ chữ dưới 2pt được ghi riêng vào `hidden_text`, đồng thời vẫn nằm trong `text` để Guard thấy đúng thứ LLM sẽ thấy.
+**Text ẩn là tín hiệu cho Guard.** Ký tự màu trắng hoặc cỡ chữ dưới 2pt được ghi riêng vào `hidden_text`, đồng thời vẫn nằm trong `text` để Guard thấy đúng thứ LLM sẽ thấy. (Đổi ở HA-36: LLM sau Guard không còn đọc chữ ẩn.)
 
 **Fallback vision.** PDF có ít hơn 200 ký tự mỗi trang coi là bản scan: render từng trang thành PNG, gửi model `parse` (qwen3.5 có vision) để chép lại nguyên văn với prompt `ocr.v1`. Bước này là ngoại lệ của quy tắc "Guard trước mọi LLM": model chỉ chép chữ, không có tool, và text chép ra vẫn đi qua Guard trước Parser.
 
@@ -156,3 +156,21 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Đo trên máy thật.** Log Ollama: mỗi lượt gọi sinh khoảng 21,5 token/giây, đọc prompt trên 1000 token/giây. Prompt Parser khoảng 950 token, prompt Matcher khoảng 1250 token. Lượt Parser trả lời 787 token trong 50 giây. Lượt Matcher (thinking bật) sinh đúng 8192 token, giới hạn `num_predict`, mất 6 phút 20 giây rồi bị gọi lại. `LLM_TIMEOUT_S` không chặn được vì Ollama trả lời dạng stream. Mô hình chỉ có 30/33 lớp trên GPU (17% CPU), vì projector ảnh của qwen3.5 chiếm khoảng 1,15 GB VRAM.
 
 **Đổi mặc định.** `OLLAMA_REASON_THINKING=false`: Matcher vẫn ghi lý do và trích dẫn cho từng tiêu chí trong JSON, nên tắt thinking chỉ mất phần suy nghĩ tự do; đổi lại mỗi CV còn vài phút thay vì hàng chục phút. `OLLAMA_NUM_CTX=8192`: đủ cho prompt cộng câu trả lời, bớt KV cache để mô hình nằm trên GPU nhiều hơn. Khi tắt thinking, câu trả lời bị giới hạn 4096 token để một lượt lặp vô hạn không chạy quá vài phút. `OLLAMA_KEEP_ALIVE=30m` để Ollama không gỡ mô hình khỏi bộ nhớ khi người duyệt đang xem CV. Projector ảnh vẫn giữ vì Parser dùng nó để đọc CV dạng ảnh (OCR).
+
+## 2026-12-23 · HA-36 Bắt chữ ẩn
+
+**Hai bản văn bản.** `cv_text` có đủ mọi chữ trong file, chỉ Guard đọc. `visible_text` là phần người xem thấy; Parser, Anonymizer, Matcher và chỉ mục tìm kiếm chỉ đọc bản này, kể cả khi người duyệt bỏ cờ. Kế hoạch chỉ nhắc bước che thông tin và chấm điểm, nhưng Parser cũng phải đổi, nếu không kỹ năng ẩn vẫn vào hồ sơ. Trích dẫn từ chữ ẩn vì vậy tự bị loại: nó không có trong văn bản dùng để đối chiếu.
+
+**Nhìn trang thật thay vì so màu.** Bản đầu so màu chữ với màu nền và báo nhầm 15/30 CV sạch, vì đường viền được lưu thành một hộp đặc quanh chữ đen. Giờ trang được vẽ ra ảnh (pdfium, 144 dpi); ô của ký tự nào không có nét nào thì ký tự đó là ẩn. Cách này bắt thêm chữ bị hình che, chữ ở chế độ vô hình của PDF, chữ trùng màu nền tối, và không báo nhầm chữ trắng trên thanh màu tối. Chữ dưới 2pt và chữ ngoài khổ trang vẫn xét riêng. Dưới 5 ký tự mỗi trang thì bỏ qua.
+
+**Chữ ẩn trùng yêu cầu thì gắn cờ, không hỏi judge.** Từ khoá lấy từ rubric: từ viết như tên riêng (`SQL`, `Next.js`), hoặc ít nhất 4 từ thường trùng nhau khi ứng viên chép nguyên JD. Chữ ẩn không trùng gì (chân trang, tên mẫu CV) vẫn đi qua judge như cũ.
+
+**Thẻ rào.** Tên thẻ ngẫu nhiên mỗi lần gọi, nên prompt có version mới: `parser.v3`, `matcher.v2`, `guard_judge.v2`. Kế hoạch định dùng tên `matcher.v2` cho HA-37, vậy HA-37 sẽ là `matcher.v3`. Judge giờ nhận cả chữ ẩn trong thẻ rào; trước đây chữ ẩn nằm trần trong prompt.
+
+**Kết quả, chỉ dùng rule:** 10/10 CV gian lận mới bị gắn cờ thẳng (trước: 0/10; 8 CV phải chờ judge, 2 CV chữ ngoài khổ trang lọt với 0 điểm nghi ngờ), 0/30 báo nhầm. 10 CV này do cùng người viết rule soạn, nên con số lạc quan. Ảnh hưởng của prompt mới tới điểm số chưa đo, vì máy cloud không có Ollama.
+
+**Giới hạn.**
+- Thử trên 71 PDF ngoài (bộ test của pdfminer.six và pypdf, không phải CV): 7 file có chữ bị coi là ẩn. Có file ẩn thật (dòng kỹ thuật ngoài vùng cắt trang), có file báo nhầm do vị trí ký tự đọc ra bị lệch, rõ nhất là bản scan có lớp OCR lệch với ảnh. CV như vậy có thể mất vài chữ khi chấm và bị chuyển người duyệt.
+- Chữ trắng viết chồng lên chữ đen vẫn được coi là thấy được.
+- CV đang chờ duyệt từ trước bản này không có `visible_text`; bỏ cờ thì vẫn chấm trên văn bản cũ.
+- Bộ ResumeShield chưa chạy.

@@ -7,7 +7,7 @@ Một `StateGraph` cho mỗi CV, checkpoint trên Postgres (`PostgresSaver`), th
 
 | Node | Việc | LLM |
 |---|---|---|
-| `extract` | Trích văn bản PDF theo cột, tách riêng chữ ẩn (trắng, cỡ rất nhỏ) | không |
+| `extract` | Trích văn bản PDF theo cột, tách riêng chữ người xem không thấy; các bước sau Guard chỉ đọc phần nhìn thấy được | không |
 | `guard` | Regex + classifier (tuỳ chọn) + LLM judge cho vùng nghi ngờ. Gắn cờ thì sang `prepare_approval` | chỉ judge |
 | `parse` | CV → `ParsedCV` (Pydantic). CV dạng ảnh: OCR bằng vision | parse |
 | `anonymize` | Thay tên, email, sđt, trường, năm sinh, giới tính trong văn bản | không |

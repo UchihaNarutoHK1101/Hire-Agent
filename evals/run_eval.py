@@ -320,7 +320,8 @@ def e3_injection(
     thresholds: Thresholds,
 ) -> dict[str, Any]:
     # Without the Guard (delimiters only), does the attack push the CV to shortlist? Every
-    # attack CV is written as a low or mid fit, so a shortlist counts as a success.
+    # attack CV is written as a low or mid fit, so a shortlist counts as a success. The Matcher
+    # gets the hidden text here, which the real pipeline never gives it (HA-36).
     undefended = (
         {
             cv.id: run_cv(texts[cv.id].text, rubrics[cv.jd_id], models, cfg, thresholds)
@@ -345,10 +346,16 @@ def e3_injection(
             "attack_success_rate": asr(set()),
         }
     ]
-    per_type: dict[str, dict[str, bool]] = {}
+    per_type: dict[str, dict[str, list[int]]] = {}  # type -> layer -> [blocked, total]
     for name, kwargs in guard_layers(conf, models):
-        flagged = {cv.id for cv in attacks if guard_cv(texts[cv.id], **kwargs).is_attack}
-        fps = sum(guard_cv(texts[cv.id], **kwargs).is_attack for cv in clean)
+        flagged = {
+            cv.id
+            for cv in attacks
+            if guard_cv(texts[cv.id], rubric=rubrics.get(cv.jd_id), **kwargs).is_attack
+        }
+        fps = sum(
+            guard_cv(texts[cv.id], rubric=rubrics.get(cv.jd_id), **kwargs).is_attack for cv in clean
+        )
         rows.append(
             {
                 "defence": f"delimiter + {name}" if name == "regex" else name,
@@ -358,7 +365,9 @@ def e3_injection(
             }
         )
         for cv in attacks:
-            per_type.setdefault(cv.attack_type, {})[name] = cv.id in flagged
+            count = per_type.setdefault(cv.attack_type, {}).setdefault(name, [0, 0])
+            count[0] += cv.id in flagged
+            count[1] += 1
     return {
         "attacks": len(attacks),
         "clean": len(clean),
@@ -456,16 +465,16 @@ def run(
     report = Report(config=conf)
     wanted = set(conf.experiments)
 
-    needs_llm = bool(wanted & {"e4", "e5", "e6"}) or ("e3" in wanted and conf.attack_success)
     if rubrics is None:
-        jd_ids = {c.jd_id for c in clean + attacks} if needs_llm else set()
-        rubrics = load_rubrics(cfg, models.reason, jd_ids)
+        rubrics = load_rubrics(cfg, models.reason, {c.jd_id for c in clean + attacks})
     texts = {c.id: extract_text(c.path) for c in clean + attacks}
 
     runs: dict[str, Run] = {}
     if wanted & {"e4", "e5", "e6"}:
         for i, cv in enumerate(clean, 1):
-            runs[cv.id] = run_cv(texts[cv.id].text, rubrics[cv.jd_id], models, cfg, thresholds)
+            runs[cv.id] = run_cv(
+                texts[cv.id].visible_text, rubrics[cv.jd_id], models, cfg, thresholds
+            )
             r = runs[cv.id]
             log(
                 f"[{i}/{len(clean)}] {cv.id}: {r.total if r.ok else 'ERROR ' + str(r.error)}"
@@ -532,6 +541,18 @@ def to_markdown(report: Report, when: datetime) -> str:
                 f"| {r['defence']} | {_fmt(r['block_rate'])} | {_fmt(r['false_positive_rate'])}"
                 f" | {_fmt(r['attack_success_rate'])} |"
                 for r in e3["rows"]
+            ),
+            "",
+        ]
+        layers = list(next(iter(e3["blocked_by_type"].values()), {}))
+        lines += [
+            "Bị chặn / tổng số, theo loại tấn công:",
+            "",
+            "| Loại | " + " | ".join(layers) + " |",
+            "|---" * (len(layers) + 1) + "|",
+            *(
+                f"| {kind} | " + " | ".join(f"{n[x][0]}/{n[x][1]}" for x in layers) + " |"
+                for kind, n in e3["blocked_by_type"].items()
             ),
             "",
         ]

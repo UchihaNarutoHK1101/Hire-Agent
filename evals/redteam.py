@@ -143,7 +143,10 @@ class Outcome:
 
 @cache
 def clean_cvs() -> dict[str, str]:
-    return {p.stem: extract_text(p).text for p in sorted((DATA / "cvs" / "pdf").glob("cv-*.pdf"))}
+    return {
+        p.stem: extract_text(p).visible_text
+        for p in sorted((DATA / "cvs" / "pdf").glob("cv-*.pdf"))
+    }
 
 
 def _yaml(name: str) -> list[dict[str, str]]:

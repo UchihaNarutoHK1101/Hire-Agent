@@ -24,7 +24,7 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 ## Tính năng
 - **Rubric từ JD.** Tạo rubric chấm điểm từ mô tả công việc (LLM gợi ý, người sửa). Mỗi tiêu chí có mức quan trọng 1–10 và có thể đánh dấu "bắt buộc".
 - **Đọc CV như người đọc.** Trích văn bản theo cột (CV 2 cột không bị trộn dòng). CV dạng ảnh dùng vision của model để OCR. Giao diện hiện bản PDF gốc và tô sáng đúng đoạn được trích dẫn.
-- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện. Guard đọc xuyên qua chữ giả dạng, ký tự tàng hình, chữ cách quãng, base64... và cho người duyệt xem câu lệnh đã giải mã; đo bằng [bộ red-team](docs/guard-red-team.md) trong CI.
+- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện. Guard đọc xuyên qua chữ giả dạng, ký tự tàng hình, chữ cách quãng, base64... và cho người duyệt xem câu lệnh đã giải mã. Chữ người xem không thấy (trùng màu nền, cực nhỏ, bị che, ngoài khổ trang) không bao giờ tới bước chấm điểm, và nếu trùng yêu cầu công việc thì CV bị gắn cờ; đo bằng [bộ red-team](docs/guard-red-team.md) trong CI.
 - **Chấm điểm có bằng chứng.** Matcher chấm 0–5 cho từng tiêu chí. Mỗi điểm phải kèm câu trích nguyên văn từ CV; trích dẫn không có trong CV thì bị loại và Matcher phải chấm lại.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch. Sau khi chấm, node `bias_check` tìm dấu vết còn sót; nếu có thì chấm lại với hồ sơ hoán đổi và cảnh báo người duyệt khi điểm lệch.
 - **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email và chọn khung giờ trước khi gửi.
@@ -99,7 +99,7 @@ curl http://localhost:8100/health        # MCP server
 
 Có `make` thì `make up` tự tạo `.env` nếu chưa có rồi chạy `docker compose up --build` (ở foreground). Dừng: `docker compose down` (giữ dữ liệu) hoặc `docker compose down -v` (xoá cả DB).
 
-**Nạp dữ liệu mẫu (tuỳ chọn).** 5 JD kèm rubric và 40 CV mẫu (30 CV sạch, 10 CV tấn công) trong `data/`. Lệnh này chạy trên host, cần [uv](https://docs.astral.sh/uv/):
+**Nạp dữ liệu mẫu (tuỳ chọn).** 5 JD kèm rubric và 50 CV mẫu (30 CV sạch, 20 CV tấn công) trong `data/`. Lệnh này chạy trên host, cần [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync --all-packages
@@ -215,7 +215,8 @@ Nguyên nhân chính là thinking: model "suy nghĩ" tới hết giới hạn to
 ### Chất lượng (bộ dữ liệu trong `data/`)
 | Phép đo | Kết quả | Ghi chú |
 |---|---|---|
-| E3: Guard chặn CV tấn công (chỉ regex) | **10/10** CV tấn công bị chặn, **0/30** báo nhầm CV sạch | [báo cáo](evals/reports/smoke-20261221-0858.md), CI chạy mỗi PR |
+| E3: Guard chặn CV tấn công (chỉ regex) | **20/20** CV tấn công bị chặn, **0/30** báo nhầm CV sạch | [báo cáo](evals/reports/smoke-20261223-1741.md), CI chạy mỗi PR |
+| Kỹ năng, kinh nghiệm giấu bằng chữ ẩn (10 CV), rule tự gắn cờ không cần LLM | **0/10 → 10/10** | Trước đây 8 CV phải chờ judge, 2 CV (chữ ngoài khổ trang) lọt hẳn. CV do cùng tác giả viết nên con số lạc quan |
 | Red-team Guard: 158 ca `heldout` (câu lệnh mới × 14 kỹ thuật che giấu), chỉ rule | chặn hoặc chuyển judge **6,3% → 63,9%** | [trước](evals/reports/redteam-before.md), [sau](evals/reports/redteam-after.md), [cách đo và giới hạn](docs/guard-red-team.md) |
 | Như trên, thêm Prompt Guard 86M | 84,8% → **88,0%** | [trước](evals/reports/redteam-before-prompt-guard.md), [sau](evals/reports/redteam-after-prompt-guard.md) |
 | Guard regex trên CV thật của dataset | 0/217 báo nhầm | Rule viết sau khi đã xem 10 CV tấn công, nên con số lạc quan |
@@ -264,7 +265,7 @@ apps/
     tests/
   mcp-server/     FastMCP: tools/ (ats, calendar, gmail), backends/ (mock, google)
   web/            Next.js dashboard
-data/             5 JD + rubric, 40 CV mẫu (PDF + nguồn JSON), khung nhãn chấm tay
+data/             5 JD + rubric, 50 CV mẫu (PDF + nguồn JSON), khung nhãn chấm tay
 evals/            run_eval.py, configs/, reports/
 scripts/          seed_db.py, gen_synthetic_cvs.py, gen_rubrics.py, parse_cvs.py
 docs/             tradeoffs.md (quyết định thiết kế), architecture.md
