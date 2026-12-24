@@ -286,7 +286,8 @@ function AppCard({ a, queued, waiting }: { a: ApplicationRow; queued: boolean; w
             <Spinner className="size-2.5" /> đang chấm
           </Badge>
         )}
-        {!queued && waiting && <Badge tone="amber">chờ chấm</Badge>}
+        {a.pending_action === "confirm_slot" && <Badge tone="blue">chờ ứng viên chọn giờ</Badge>}
+        {!queued && waiting && <Badge tone="amber">{a.total != null ? "dừng giữa chừng" : "chờ chấm"}</Badge>}
       </div>
     </Link>
   );
