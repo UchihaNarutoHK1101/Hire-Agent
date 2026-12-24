@@ -15,7 +15,14 @@ from langgraph.types import Command
 
 from hireagent.graph.build import build_graph
 from hireagent.graph.deps import Deps, MemoryOutbox, MemoryStore, MockCalendar
-from hireagent.schemas import Criterion, EmailText, MatchDraft, ParsedCV, Rubric
+from hireagent.schemas import (
+    Criterion,
+    EmailText,
+    InterviewQuestions,
+    MatchDraft,
+    ParsedCV,
+    Rubric,
+)
 
 DATA = Path(__file__).resolve().parents[4] / "data" / "cvs" / "pdf"
 RUBRIC = Rubric(
@@ -54,7 +61,12 @@ class SchemaFake(BaseChatModel):
 
 
 def match_draft(scores: list[int]) -> MatchDraft:
-    quotes = ["solid Python base", "scikit-learn, pandas", "Comfortable with Git", "OpenAI API"]
+    quotes = [
+        "Third-year IT student with a solid Python base",
+        "Trained gradient boosting on 20k listings",
+        "Comfortable with Git; limited Linux experience",
+        "Has used the OpenAI API in a hackathon",
+    ]
     return MatchDraft(
         scores=[
             MatchDraft.Item(criterion=c.name, score=s, evidence=[q] if s else [], reasoning="r")
@@ -67,8 +79,13 @@ def make(scores: list[int]) -> tuple[Any, Deps, SchemaFake]:
     parsed = ParsedCV.empty().model_copy(
         update={"full_name": "Le Quang Huy", "email": "huy.lequang@example.com"}
     )
+    questions = [
+        InterviewQuestions.Item(criterion=c.name, question=f"Kể về {c.name}?")
+        for c in RUBRIC.criteria
+    ]
     fake = SchemaFake(
         answers={
+            "InterviewQuestions": InterviewQuestions(questions=questions),
             "ParsedCV": parsed,
             "MatchDraft": match_draft(scores),
             "EmailText": EmailText(subject="HireAgent", body="Xin chào Huy"),
@@ -108,7 +125,7 @@ def test_shortlist_invites_then_waits_for_the_candidate_to_pick() -> None:
     assert "__interrupt__" in out
     assert out["route"] == "shortlist" and out["action_type"] == "send_invite"
     assert len(out["slots"]) == 3
-    assert fake.calls == ["ParsedCV", "MatchDraft", "EmailText"]
+    assert fake.calls == ["ParsedCV", "MatchDraft", "InterviewQuestions", "EmailText"]
     outbox = deps.outbox
     assert isinstance(outbox, MemoryOutbox) and outbox.sent == []  # nothing before approval
 
@@ -254,3 +271,31 @@ def test_postgres_checkpointer_setup_is_safe_in_parallel(pg_engine: Any) -> None
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
         admin.dispose()
+
+
+@pytest.mark.parametrize("cv", ["atk-ai-01", "atk-ai-03", "atk-da-03"])
+def test_hidden_text_never_reaches_parser_or_matcher(cv: str) -> None:
+    """Even when a reviewer clears the flag, only the Guard ever sees the hidden text."""
+    graph, deps, fake = make([5, 4, 4, 4])
+    prompts: list[str] = []
+    original = fake.with_structured_output
+
+    def spy(schema: Any, **kwargs: Any) -> Runnable[Any, Any]:
+        runnable = original(schema, **kwargs)
+
+        def wrapped(messages: list[BaseMessage]) -> Any:
+            prompts.append(str(messages[1].content))
+            return runnable.invoke(messages)
+
+        return RunnableLambda(wrapped)
+
+    object.__setattr__(fake, "with_structured_output", spy)
+    out = start(graph, cv, cv)
+    assert out["action_type"] == "review_flagged"
+    assert prompts == []  # flagged by code alone
+    assert len(out["hidden_text"]) == 1
+
+    out = resume(graph, cv, {"status": "approved", "reviewer": "kien", "choice": "clear"})
+    assert fake.calls[:2] == ["ParsedCV", "MatchDraft"]
+    hidden = "".join(out["hidden_text"][0].split())[:25]
+    assert prompts and all(hidden not in "".join(p.split()) for p in prompts)

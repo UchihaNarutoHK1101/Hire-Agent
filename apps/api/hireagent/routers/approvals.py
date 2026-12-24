@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,6 +49,10 @@ class DecisionIn(BaseModel):
     reviewer: str
     comment: str | None = None
     choice: Choice | None = None
+    # The reviewer's own scores, for the criteria they changed. Saved as an example for the job.
+    scores: dict[str, Annotated[int, Field(ge=0, le=5)]] | None = None
+    # With the opposite choice on send_*: the AI's conclusion is wrong. Needs a comment.
+    wrong_conclusion: bool | None = None
     subject: str | None = None
     body: str | None = None
     slot_index: int | None = None
@@ -90,6 +94,27 @@ def get_approval(
     return _out(session, a)
 
 
+# The choice that says the AI's conclusion was wrong, by the email it led to (HA-37).
+OPPOSITE = {"send_invite": "reject", "send_reject": "shortlist"}
+
+
+def _check_correction(a: Approval, body: DecisionIn) -> None:
+    match = a.payload.get("match") or {}
+    if body.scores and a.action_type in ("confirm_slot", "send_confirmation"):
+        raise HTTPException(422, "scores cannot be changed once the invitation went out")
+    if body.scores and body.choice == "rewrite":
+        # The comment would be the reason for the scores, and the Writer would put it in the email.
+        raise HTTPException(422, "a rewrite cannot come with changed scores")
+    unknown = set(body.scores or {}) - {s["criterion"] for s in match.get("scores", [])}
+    if unknown:
+        raise HTTPException(422, f"not scored criteria: {sorted(unknown)}")
+    if body.wrong_conclusion:
+        if not match or body.status != "rejected" or OPPOSITE.get(a.action_type) != body.choice:
+            raise HTTPException(422, "wrong_conclusion needs a scored CV and the opposite choice")
+        if not (body.comment or "").strip():
+            raise HTTPException(422, "wrong_conclusion needs a comment with the reason")
+
+
 def _check(a: Approval, body: DecisionIn) -> None:
     refused = body.status == "rejected"
     slots = a.payload.get("slots") or []
@@ -123,6 +148,7 @@ def decide(
     if a.status != ApprovalStatus.PENDING:
         raise HTTPException(409, f"approval already {a.status.value}")
     _check(a, body)
+    _check_correction(a, body)
     app = session.get(Application, a.application_id)
     if app is None or not app.thread_id:
         raise HTTPException(409, "application has no graph thread")

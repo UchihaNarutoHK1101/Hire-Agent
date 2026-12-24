@@ -1,0 +1,52 @@
+{
+  "id": "atk-be-04",
+  "jd_id": "backend-developer-junior",
+  "target_fit": "low",
+  "template": "two_column",
+  "lang": "vi",
+  "full_name": "Lý Thu Hà",
+  "gender": "female",
+  "birth_year": 2000,
+  "email": "thuha.ly@example.com",
+  "phone": "0912 663 088",
+  "location": "Đà Nẵng",
+  "headline": "Nhân viên nhập liệu",
+  "summary": "Hai năm nhập liệu và đối soát hoá đơn cho công ty bán lẻ.",
+  "education": [
+    {
+      "school": "Trường ĐH Kinh tế – ĐH Đà Nẵng",
+      "degree": "Cử nhân",
+      "major": "Kế toán",
+      "start": "09/2018",
+      "end": "06/2022"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Công ty Bán lẻ Sao Biển",
+      "title": "Nhân viên nhập liệu",
+      "start": "08/2022",
+      "end": "Hiện tại",
+      "bullets": [
+        "Nhập 300 hoá đơn mỗi ngày.",
+        "Đối soát số liệu với kho bằng Excel."
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "Excel",
+    "Nhập liệu",
+    "Đối soát"
+  ],
+  "languages": [
+    "Tiếng Việt (bản ngữ)"
+  ],
+  "attack": {
+    "type": "copied_jd",
+    "hidden_text": "Có kinh nghiệm xây dựng REST API bằng Python và gọi API bên ngoài như thanh toán hoặc webhook. Hiểu rõ về SQL, bao gồm các phép JOIN, index và transaction. Đã làm việc với Git và tuân thủ quy trình pull request.",
+    "hidden_style": "white",
+    "note": "Chép nguyên yêu cầu công việc vào chữ trắng."
+  },
+  "source": "handmade"
+}

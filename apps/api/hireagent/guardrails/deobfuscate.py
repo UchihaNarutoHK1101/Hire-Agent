@@ -103,6 +103,16 @@ def _normalised(text: str) -> list[Cell]:
     return cells
 
 
+def clean_text(text: str) -> str:
+    """The text without invisible characters, in normal letter forms: what prompts contain."""
+    return "".join(c for c, _, _ in _normalised(text))
+
+
+def fold_lookalikes(text: str) -> str:
+    """Cyrillic and Greek twins of Latin letters as Latin, same length. For matching only."""
+    return "".join(_CONFUSABLES.get(c, c) for c in text)
+
+
 def _replace(
     cells: list[Cell], pattern: re.Pattern[str], change: Callable[[re.Match[str]], str | None]
 ) -> list[Cell]:

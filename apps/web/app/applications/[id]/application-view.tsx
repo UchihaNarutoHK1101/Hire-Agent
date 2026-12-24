@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ACTION_LABEL, api, STAGE_LABEL, TRAIT_LABEL, type ApplicationDetail, type BiasCheck } from "@/lib/api";
+import { ACTION_LABEL, api, EVIDENCE_WARNING, STAGE_LABEL, TRAIT_LABEL, type ApplicationDetail, type BiasCheck } from "@/lib/api";
 import { highlight } from "@/lib/highlight";
 import { markSeen } from "@/lib/seen";
 import { ArrowLeftIcon, FileIcon, ShieldIcon } from "@/components/icons";
@@ -98,7 +98,9 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
               <div className="flex items-baseline gap-1.5 rounded-lg bg-white px-3 py-1.5 ring-1 ring-line">
                 <span className="text-xl font-semibold tabular-nums">{d.score.total.toFixed(2)}</span>
                 <span className="text-sm text-ink-3">/ 5</span>
-                <Badge tone={scoreTone(d.score.total)}>{verdictLabel(d.score.total)}</Badge>
+                <Badge tone={scoreTone(d.score.total, d.score.shortlist_threshold)}>
+                  {verdictLabel(d.score.total, d.score.shortlist_threshold)}
+                </Badge>
               </div>
             )}
           </div>
@@ -128,6 +130,7 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                 const c = rubric[name];
                 const share = c ? Math.round((c.weight / weightSum) * 100) : null;
                 const active = selected === name;
+                const yours = d.example?.scores[name];
                 return (
                   <li key={name}>
                     <button
@@ -140,9 +143,12 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium">{name}</div>
-                          <div className="mt-1 flex items-center gap-2 text-xs text-ink-3">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
                             {share != null && <span>chiếm {share}% điểm tổng</span>}
                             {c?.must_have && <Badge tone="indigo">bắt buộc</Badge>}
+                            {yours != null && yours !== s.score && (
+                              <Badge tone="amber">người duyệt chấm {yours}/5</Badge>
+                            )}
                           </div>
                         </div>
                         <span className="flex shrink-0 items-center gap-2 pt-0.5">
@@ -155,6 +161,12 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                           Trích dẫn của model không có trong CV, nên điểm bị đặt về 0.
                         </p>
                       )}
+                      {s.warnings?.map((w) => (
+                        <p key={w} className="mt-1.5 text-xs text-amber-800">
+                          <span aria-hidden>⚠ </span>
+                          {EVIDENCE_WARNING[w]}
+                        </p>
+                      ))}
                       {s.reasoning.trim().length > 2 && (
                         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{s.reasoning}</p>
                       )}
@@ -172,15 +184,38 @@ export function ApplicationView({ params }: { params: Promise<{ id: string }> })
                 );
               })}
             </ul>
+            {d.example && (
+              <p className="border-t border-line px-5 py-3 text-[13px] leading-relaxed text-ink-2">
+                {d.example.reviewer} đã sửa kết quả của AI
+                {d.example.verdict && ` (kết luận: ${d.example.verdict === "shortlist" ? "mời phỏng vấn" : "từ chối"})`}
+                {d.example.reason && `: “${d.example.reason}”`}. CV này là ví dụ khi AI chấm các CV giống nó.
+              </p>
+            )}
             {d.score && (
               <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-ink-3">
-                Tổng = Σ (điểm × tỷ trọng), thang 0–5. Từ 3.5 trở lên và không tiêu chí bắt buộc
+                Tổng = Σ (điểm × tỷ trọng), thang 0–5. Từ {d.score.shortlist_threshold.toFixed(1)} trở lên và không tiêu chí bắt buộc
                 nào dưới 2: đề xuất mời. Dưới 2: đề xuất từ chối. Ở giữa: người duyệt quyết.
               </p>
             )}
           </Card>
 
           {d.score?.bias_check && <BiasCard check={d.score.bias_check} />}
+
+          {d.interview_questions.length > 0 && (
+            <Card
+              title="Gợi ý câu hỏi phỏng vấn"
+              subtitle="Hỏi thêm về chỗ CV còn yếu. Chỉ bạn thấy, không gửi cho ứng viên."
+            >
+              <ol className="flex flex-col gap-3 text-sm">
+                {d.interview_questions.map((q) => (
+                  <li key={q.criterion}>
+                    <div className="text-xs font-medium text-ink-3">{q.criterion}</div>
+                    <p className="mt-0.5 leading-relaxed">{q.question}</p>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
 
           <Card title="Email nháp và phê duyệt">
             {d.drafts.length === 0 && d.approvals.length === 0 && <p className="text-sm text-ink-3">Chưa có.</p>}

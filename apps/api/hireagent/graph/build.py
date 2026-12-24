@@ -2,7 +2,7 @@
 
     extract -> guard --flagged-----------------------------------------> prepare_approval
                      \\-> parse -> anonymize -> index -> match
-    match --shortlist-> scheduler -> writer_invite -> prepare_approval
+    match --shortlist-> scheduler -> questions -> writer_invite -> prepare_approval
           \\--reject---> writer_reject ------------> prepare_approval
           \\--review-------------------------------> prepare_approval
     prepare_approval -> approval (interrupt) -> send_email | back to parse/scheduler/writer | END
@@ -34,14 +34,22 @@ from hireagent.graph.nodes.anonymizer import anonymize
 from hireagent.graph.nodes.approval import approval_node, prepare_approval
 from hireagent.graph.nodes.bias_check import bias_check, summary
 from hireagent.graph.nodes.guard import guard_cv
-from hireagent.graph.nodes.matcher import match_cv
+from hireagent.graph.nodes.matcher import (
+    RECHECK_SEED,
+    Thresholds,
+    match_cv,
+    near_threshold,
+    with_recheck,
+)
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
+from hireagent.graph.nodes.questions import questions_node
 from hireagent.graph.nodes.scheduler import scheduler_node
 from hireagent.graph.nodes.writer import write_confirmation, write_email
 from hireagent.graph.state import ScreeningState
-from hireagent.llm import LLMOutputError
-from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
+from hireagent.llm import LLMOutputError, get_chat_model
+from hireagent.schemas import MatchResult, ParsedCV, ReviewedExample, Rubric, Slot
 from hireagent.schemas.email import SlotTakenError
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST
 from hireagent.services.audit import file_sha256
 from hireagent.services.embeddings import EmbeddingError
 from hireagent.services.pdf_text import ExtractedText
@@ -67,6 +75,7 @@ def extract_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     )
     return {
         "cv_text": extracted.text,
+        "visible_text": extracted.visible_text,
         "hidden_text": extracted.hidden_text,
         "extract_method": method,
     }
@@ -75,6 +84,7 @@ def extract_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 def guard_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     verdict = guard_cv(
         ExtractedText(text=state["cv_text"], pages=1, hidden_text=state.get("hidden_text", [])),
+        rubric=Rubric.model_validate(state["rubric"]),
         classifier=deps.classifier,
         use_classifier=deps.use_classifier,
         judge_model=deps.reason_model,
@@ -107,8 +117,13 @@ def guard_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
     return {"injection": data, "route": "flagged"} if verdict.is_attack else {"injection": data}
 
 
+def readable_text(state: ScreeningState) -> str:
+    """CV text for the steps after the Guard. Runs paused before HA-36 have no visible_text."""
+    return state.get("visible_text", state["cv_text"])
+
+
 def parse_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    result = parse_cv(state["cv_text"], model=deps.parse_model, tracker=deps.tracker)
+    result = parse_cv(readable_text(state), model=deps.parse_model, tracker=deps.tracker)
     parsed = result.output.model_dump()
     deps.store.save_parsed(state["application_id"], parsed)
     deps.store.set_stage(state["application_id"], "parsed")
@@ -119,7 +134,7 @@ def parse_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 
 
 def anonymize_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    result = anonymize(state["cv_text"], ParsedCV.model_validate(state["parsed"]))
+    result = anonymize(readable_text(state), ParsedCV.model_validate(state["parsed"]))
     deps.store.audit("agent:anonymizer", "anonymize", state["application_id"], result.redactions)
     return {"anonymized_text": result.text}
 
@@ -139,12 +154,36 @@ def index_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 
 
 def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    result = match_cv(
-        state["anonymized_text"],
-        Rubric.model_validate(state["rubric"]),
-        model=deps.reason_model,
-        tracker=deps.tracker,
+    rubric = Rubric.model_validate(state["rubric"])
+    examples = deps.store.similar_examples(
+        state["application_id"], [c.name for c in rubric.criteria], deps.example_count
     )
+    score = partial(
+        match_cv,
+        state["anonymized_text"],
+        rubric,
+        examples=examples,
+        suspect_spans=[s["span"] for s in state["injection"].get("signals", [])],
+        tracker=deps.tracker,
+        # Runs paused before HA-38 have no threshold in their state.
+        thresholds=Thresholds(shortlist=state.get("shortlist_threshold", DEFAULT_SHORTLIST)),
+    )
+    result = score(model=deps.reason_model)
+    if deps.recheck and near_threshold(result):
+        try:
+            second = score(model=deps.reason_model or get_chat_model("reason", seed=RECHECK_SEED))
+        except LLMOutputError as exc:
+            # The first score is fine; a second one that could not be made must not lose it.
+            deps.store.audit(
+                "agent:matcher",
+                "recheck_failed",
+                state["application_id"],
+                {"error": type(exc).__name__},
+            )
+        else:
+            # Saved first: the latest row of an application is its score.
+            deps.store.save_score(state["application_id"], second.model_dump())
+            result = with_recheck(result, second)
     data = result.model_dump()
     deps.store.save_score(state["application_id"], data)
     deps.store.set_stage(state["application_id"], "scored")
@@ -152,11 +191,22 @@ def match_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         "agent:matcher",
         "score",
         state["application_id"],
-        {"total": result.total, "recommendation": result.recommendation},
+        {
+            "total": result.total,
+            "recommendation": result.recommendation,
+            "threshold": result.shortlist_threshold,
+            "weak_evidence": result.weak_evidence,
+            "recheck": data["recheck"],
+            "examples": [e.id for e in examples],
+        },
     )
     if result.recommendation == "shortlist":
         deps.store.set_stage(state["application_id"], "shortlisted")
-    return {"match": data, "route": result.recommendation}
+    return {
+        "match": data,
+        "route": result.recommendation,
+        "examples": [e.model_dump() for e in examples],
+    }
 
 
 def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
@@ -170,6 +220,7 @@ def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             ParsedCV.model_validate(state["parsed"]),
             Rubric.model_validate(state["rubric"]),
             MatchResult.model_validate(state["match"]),
+            examples=[ReviewedExample.model_validate(e) for e in state.get("examples", [])],
             model=deps.reason_model,
             tracker=deps.tracker,
         )
@@ -295,6 +346,17 @@ def after_match(state: ScreeningState) -> Literal["scheduler", "writer_reject", 
     return "prepare_approval"
 
 
+def after_scheduler(state: ScreeningState) -> Literal["questions", "writer_invite"]:
+    """New slots for a candidate who already has questions: keep them, unless the reviewer
+    changed scores with this decision. Without any (an older run, or a failed try), ask now."""
+    invited = state.get("has_questions") and state.get("action_type") in (
+        "send_invite",
+        "confirm_slot",
+    )
+    rescored = bool((state.get("decision") or {}).get("scores"))
+    return "writer_invite" if invited and not rescored else "questions"
+
+
 def after_approval(
     state: ScreeningState,
 ) -> Literal[
@@ -344,6 +406,7 @@ def build_graph(
     g.add_node("match", partial(match_node, deps=deps))
     g.add_node("bias_check", partial(bias_check_node, deps=deps))
     g.add_node("scheduler", partial(scheduler_node, deps=deps))
+    g.add_node("questions", partial(questions_node, deps=deps))
     g.add_node("writer_invite", partial(write_email, deps=deps, kind="invite"))
     g.add_node("writer_reject", partial(write_email, deps=deps, kind="reject"))
     g.add_node("prepare_approval", partial(prepare_approval, deps=deps))
@@ -365,7 +428,8 @@ def build_graph(
     # A scored CV: bias check, then invite, reject, or straight to the reviewer.
     g.add_edge("match", "bias_check")
     g.add_conditional_edges("bias_check", after_match)
-    g.add_edge("scheduler", "writer_invite")
+    g.add_conditional_edges("scheduler", after_scheduler)
+    g.add_edge("questions", "writer_invite")
     g.add_edge("writer_invite", "prepare_approval")
     g.add_edge("writer_reject", "prepare_approval")
     g.add_edge("prepare_approval", "approval")

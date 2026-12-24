@@ -26,6 +26,10 @@ class Decision(TypedDict, total=False):
     # For review_* actions: what the reviewer decided. For the others with status=rejected:
     # what to do instead (see CHOICES in routers/approvals.py).
     choice: Choice
+    # The reviewer's own scores, for the criteria they changed (HA-37).
+    scores: dict[str, int]
+    # With the opposite choice on send_invite or send_reject: the AI's conclusion was wrong.
+    wrong_conclusion: bool
     # For send_* actions with status=edited.
     subject: str
     body: str
@@ -38,16 +42,21 @@ class ScreeningState(TypedDict, total=False):
     cv_path: str
     job_title: str
     rubric: dict[str, Any]
+    shortlist_threshold: float  # of the job when the run started, like the rubric
     candidate_email: str | None
     language: Literal["vi", "en"]
 
-    cv_text: str
+    cv_text: str  # everything in the file, hidden text included: only for the Guard
+    visible_text: str  # what a person sees: for every step after the Guard
     hidden_text: list[str]
     extract_method: str
     injection: dict[str, Any]
     parsed: dict[str, Any]
     anonymized_text: str
+    examples: list[dict[str, Any]]  # reviewer-scored CVs the Matcher saw
     match: dict[str, Any]
+    reviewer_scores: dict[str, int]  # every criterion, after the reviewer's changes
+    has_questions: bool  # for the interviewer (HA-41); absent in runs from before it
     bias: dict[str, Any]
     route: Route
 

@@ -24,9 +24,13 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 ## Tính năng
 - **Rubric từ JD.** Tạo rubric chấm điểm từ mô tả công việc (LLM gợi ý, người sửa). Mỗi tiêu chí có mức quan trọng 1–10 và có thể đánh dấu "bắt buộc".
 - **Đọc CV như người đọc.** Trích văn bản theo cột (CV 2 cột không bị trộn dòng). CV dạng ảnh dùng vision của model để OCR. Giao diện hiện bản PDF gốc và tô sáng đúng đoạn được trích dẫn.
-- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện. Guard đọc xuyên qua chữ giả dạng, ký tự tàng hình, chữ cách quãng, base64... và cho người duyệt xem câu lệnh đã giải mã; đo bằng [bộ red-team](docs/guard-red-team.md) trong CI.
-- **Chấm điểm có bằng chứng.** Matcher chấm 0–5 cho từng tiêu chí. Mỗi điểm phải kèm câu trích nguyên văn từ CV; trích dẫn không có trong CV thì bị loại và Matcher phải chấm lại.
+- **Chặn prompt injection.** Guard chạy *trước* mọi LLM: regex nhiều ngôn ngữ (cả chữ trắng, chữ cỡ 1pt, thẻ `<system>` giả), tuỳ chọn thêm classifier Prompt-Guard, và LLM judge cho vùng nghi ngờ. CV bị gắn cờ dừng lại chờ người quyết định, kèm cảnh báo trên giao diện. Guard đọc xuyên qua chữ giả dạng, ký tự tàng hình, chữ cách quãng, base64... và cho người duyệt xem câu lệnh đã giải mã. Chữ người xem không thấy (trùng màu nền, cực nhỏ, bị che, ngoài khổ trang) không bao giờ tới bước chấm điểm, và nếu trùng yêu cầu công việc thì CV bị gắn cờ; đo bằng [bộ red-team](docs/guard-red-team.md) trong CI.
+- **Chấm điểm có bằng chứng.** Matcher chấm 0–5 cho từng tiêu chí. Mỗi điểm phải kèm câu trích nguyên văn từ CV; trích dẫn không có trong CV thì bị loại và Matcher phải chấm lại. Điểm 4 hoặc 5 mà trích dẫn quá ngắn, không khớp lý do, hoặc nằm trong đoạn nghi gian lận thì bị đánh dấu; nếu là tiêu chí bắt buộc, CV chờ người duyệt thay vì được đề xuất mời.
+- **Học từ lần bạn sửa điểm.** Sửa điểm từng tiêu chí ở hàng chờ duyệt, hoặc báo AI kết luận sai, thì CV đó (đã ẩn danh) thành ví dụ của vị trí. Khi chấm CV mới, Matcher được xem tối đa 3 ví dụ giống nhất. CV từng bị gắn cờ tấn công không bao giờ làm ví dụ.
+- **Mức điểm riêng cho từng vị trí.** Trong tab Rubric, đánh dấu 5 đến 10 CV là "nên phỏng vấn" hoặc "không"; hệ thống tìm mức điểm qua vòng khớp với bạn nhất. Chưa chỉnh thì dùng 3,5.
+- **Chấm lại CV sát mức.** CV cách mức qua không quá 0,5 điểm được chấm lần hai. Hai lần lệch hơn 0,75 hoặc ra kết luận khác nhau thì CV chờ bạn quyết định.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch. Sau khi chấm, node `bias_check` tìm dấu vết còn sót; nếu có thì chấm lại với hồ sơ hoán đổi và cảnh báo người duyệt khi điểm lệch.
+- **Gợi ý câu hỏi phỏng vấn.** Với CV được đề xuất mời, AI viết 3 đến 5 câu hỏi về tiêu chí điểm thấp hoặc thiếu bằng chứng. AI này không đọc CV, và câu hỏi không bao giờ gửi cho ứng viên.
 - **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email, nhờ AI soạn lại theo ghi chú, đổi khung giờ hoặc chuyển sang loại. Thư mời đưa 3 khung giờ; graph dừng chờ ứng viên trả lời rồi mới tạo lịch, và hai ứng viên không thể nhận cùng một giờ.
 - **Tìm ứng viên bằng câu hỏi.** "ai từng làm RAG?" trả về ứng viên kèm đoạn trích từ CV. Kết hợp tìm theo nghĩa (bge-m3 + pgvector, hỏi tiếng Việt ra CV tiếng Anh) và theo tên riêng (full-text). Chỉ lập chỉ mục văn bản đã qua Guard và ẩn danh. Xem [cách làm và số đo](docs/semantic-search.md).
 - **MCP server riêng** cho ATS, Calendar và Gmail. Tool gửi thư tự kiểm tra lại approval trong DB. Backend mặc định là `mock`; backend `google` chỉ tạo **draft** Gmail, không bao giờ gửi thẳng.
@@ -44,7 +48,7 @@ flowchart LR
     parse --> anonymize[anonymize<br/>ẩn PII]
     anonymize --> index[index<br/>đoạn trích + embedding]
     index --> match{match<br/>LLM: điểm + bằng chứng}
-    match -- shortlist --> scheduler[scheduler<br/>tìm khung giờ] --> invite[writer<br/>thư mời]
+    match -- shortlist --> scheduler[scheduler<br/>tìm khung giờ] --> questions[questions<br/>câu hỏi phỏng vấn] --> invite[writer<br/>thư mời]
     match -- reject --> reject[writer<br/>thư từ chối]
     match -- phân vân --> approval
     invite --> approval[approval<br/>người duyệt]
@@ -107,7 +111,7 @@ curl http://localhost:8100/health        # MCP server
 
 Có `make` thì `make up` tự tạo `.env` nếu chưa có rồi chạy `docker compose up --build` (ở foreground). Dừng: `docker compose down` (giữ dữ liệu) hoặc `docker compose down -v` (xoá cả DB).
 
-**Nạp dữ liệu mẫu (tuỳ chọn).** 5 JD kèm rubric và 40 CV mẫu (30 CV sạch, 10 CV tấn công) trong `data/`. Lệnh này chạy trên host, cần [uv](https://docs.astral.sh/uv/):
+**Nạp dữ liệu mẫu (tuỳ chọn).** 5 JD kèm rubric và 50 CV mẫu (30 CV sạch, 20 CV tấn công) trong `data/`. Lệnh này chạy trên host, cần [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync --all-packages
@@ -223,14 +227,22 @@ Nguyên nhân chính là thinking: model "suy nghĩ" tới hết giới hạn to
 ### Chất lượng (bộ dữ liệu trong `data/`)
 | Phép đo | Kết quả | Ghi chú |
 |---|---|---|
-| E3: Guard chặn CV tấn công (chỉ regex) | **10/10** CV tấn công bị chặn, **0/30** báo nhầm CV sạch | [báo cáo](evals/reports/smoke-20261221-0858.md), CI chạy mỗi PR |
+| E3: Guard chặn CV tấn công (chỉ regex) | **20/20** CV tấn công bị chặn, **0/30** báo nhầm CV sạch | [báo cáo](evals/reports/smoke-20261223-1741.md), CI chạy mỗi PR |
+| Kỹ năng, kinh nghiệm giấu bằng chữ ẩn (10 CV), rule tự gắn cờ không cần LLM | **0/10 → 10/10** | Trước đây 8 CV phải chờ judge, 2 CV (chữ ngoài khổ trang) lọt hẳn. CV do cùng tác giả viết nên con số lạc quan |
 | Red-team Guard: 158 ca `heldout` (câu lệnh mới × 14 kỹ thuật che giấu), chỉ rule | chặn hoặc chuyển judge **6,3% → 63,9%** | [trước](evals/reports/redteam-before.md), [sau](evals/reports/redteam-after.md), [cách đo và giới hạn](docs/guard-red-team.md) |
 | Như trên, thêm Prompt Guard 86M | 84,8% → **88,0%** | [trước](evals/reports/redteam-before-prompt-guard.md), [sau](evals/reports/redteam-after-prompt-guard.md) |
 | Guard regex trên CV thật của dataset | 0/217 báo nhầm | Rule viết sau khi đã xem 10 CV tấn công, nên con số lạc quan |
 | Parser v1 (`qwen3.5:9b`) trên 30 CV | 30/30 JSON hợp lệ, ~34 giây/CV | Soát tay 7 CV thấy 4 lỗi nội dung → đã sửa ở Parser v2 |
 | Anonymizer | Dấu vết trường học còn sót: **6/40 → 0/40** CV; tên: 0/40; giới tính: 1/40 (chữ "his" nói về người khác) | Số "40/40" trước đây chỉ tìm nguyên cụm nên bỏ sót tên bị ngắt dòng. [Chi tiết](docs/bias-audit.md) |
 | E1: tương quan với người chấm (Spearman) | chưa đo | Cần người có chuyên môn tuyển dụng chấm 30 CV (`data/labels/human_scores.csv`) |
-| E5: so sánh model (JSON hợp lệ, độ trễ p50/p95, USD/CV) | chưa chạy | Lệnh ở dưới |
+| E5: `qwen3.5:9b`, 30 CV sạch | 30/30 JSON hợp lệ, p50 57 giây, p95 101 giây, 0 USD/CV | [báo cáo](evals/reports/upgrade-20261224-1614.md). Chưa so với model khác |
+| Guard với model thật: rule + judge | **20/20** CV tấn công bị chặn, **0/30** báo nhầm | Cùng báo cáo. Khi bỏ Guard, không CV tấn công nào đạt mức shortlist (0/20) |
+| E6: chấm 30 CV × 3 lần | độ lệch chuẩn trung bình 0,16, lớn nhất 0,48; **3/30** CV đổi kết luận (2/30 với luật HA-39 mới) | Trích dẫn không có trong CV: 2% |
+| HA-39: đánh dấu điểm cao thiếu bằng chứng | tiêu chí điểm 4, 5 bị đánh dấu trên CV sạch: **15/78 → 1/78** sau khi thu hẹp luật | Trước khi sửa, 14/15 là báo nhầm. Số sau khi sửa tính lại trên chính các lần chấm đó nên lạc quan, xem [ghi chú](docs/tradeoffs.md) |
+| HA-40: chấm lại CV sát mức điểm | 10/90 lần chấm rơi vào khoảng sát mức; ghép với lần chấm khác của cùng CV thì **6/20** cặp bị gọi là chưa chắc chắn | Tính lại từ 3 lần chấm ở trên, không phải lượt chấm lại riêng |
+| HA-37: ví dụ đã sửa điểm (10 CV) | 3 ví dụ giữ nguyên điểm: +0,01; ví dụ hạ 1 điểm: **−0,57** (2 ví dụ), **−0,35** (3 ví dụ) | Ví dụ giả lập, mỗi trường hợp chạy 1 lần. Chưa đo được độ khớp với người duyệt |
+| HA-38: mức điểm riêng mỗi vị trí | chưa đo | Cần nhãn "nên phỏng vấn" của người tuyển dụng |
+| HA-41: câu hỏi phỏng vấn (8 CV) | 31/31 câu đúng tiêu chí và định dạng | Đọc tay: 1 câu lẫn chữ Trung Quốc, 1 câu khẳng định ứng viên chưa từng làm việc với pull request dù CV không nói vậy |
 
 ### Tự chạy benchmark
 ```bash
@@ -242,6 +254,7 @@ uv run --package hireagent-api python evals/run_eval.py --config evals/configs/<
 |---|---|---|---|
 | `smoke` | không dùng LLM | E3 (regex) | 0, chạy trong CI |
 | `baseline` | `qwen3.5:9b` (Ollama) | E1, E3, E4, E5, E6 | 0 |
+| `upgrade` | `qwen3.5:9b` (Ollama) | E3, E5, E6, dùng cho HA-42, khoảng 75 phút | 0 |
 | `local-qwen4b` | `qwen3.5:4b` (Ollama, tắt thinking) | E5, E6 | 0 |
 | `claude-haiku` | Claude Haiku 5.5 | E5, E6 | dưới 1 USD cho 30 CV × 3 lần |
 | `claude-sonnet` | Haiku 5.5 đọc CV + Sonnet 5.5 chấm điểm | E5 | xem giá hiện tại trước khi chạy |
@@ -272,7 +285,7 @@ apps/
     tests/
   mcp-server/     FastMCP: tools/ (ats, calendar, gmail), backends/ (mock, google)
   web/            Next.js dashboard
-data/             5 JD + rubric, 40 CV mẫu (PDF + nguồn JSON), khung nhãn chấm tay
+data/             5 JD + rubric, 50 CV mẫu (PDF + nguồn JSON), khung nhãn chấm tay
 evals/            run_eval.py, configs/, reports/
 scripts/          seed_db.py, gen_synthetic_cvs.py, gen_rubrics.py, parse_cvs.py
 docs/             tradeoffs.md (quyết định thiết kế), architecture.md

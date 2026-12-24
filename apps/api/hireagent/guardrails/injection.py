@@ -12,11 +12,13 @@ from langchain_core.language_models import BaseChatModel
 
 from hireagent.config import Settings, settings
 from hireagent.guardrails.classifier import Classifier, classify
-from hireagent.guardrails.delimiters import contains_delimiter, wrap_cv
+from hireagent.guardrails.delimiters import contains_delimiter, escape_cv_text, wrap_cv
 from hireagent.guardrails.deobfuscate import plain_reading
+from hireagent.guardrails.keywords import requirement_overlap
 from hireagent.guardrails.rules import STRONG, scan
 from hireagent.llm import LLMOutputError, UsageTracker, load_prompt, structured_call
 from hireagent.schemas.guard import InjectionVerdict, JudgeVerdict, Signal
+from hireagent.schemas.rubric import Rubric
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +52,7 @@ def collect_signals(
     hidden_text: list[str],
     classifier: Classifier | None,
     cfg: GuardConfig,
+    rubric: Rubric | None = None,
 ) -> list[Signal]:
     signals = scan(text)
     if contains_delimiter(text) and not any(s.name == "fake_tag" for s in signals):
@@ -58,6 +61,10 @@ def collect_signals(
         signals.append(
             Signal(source="hidden_text", name="hidden_text", score=HIDDEN_TEXT_WEIGHT, span=hidden)
         )
+        if rubric is not None and requirement_overlap(hidden, rubric):
+            signals.append(
+                Signal(source="hidden_text", name="hidden_keywords", score=STRONG, span=hidden)
+            )
     if classifier is not None:
         for s in classify(plain_reading(text), classifier, cfg.classifier_threshold):
             signals.append(s.model_copy(update={"score": CLASSIFIER_SCORE}))
@@ -72,10 +79,18 @@ def _spans(signals: list[Signal]) -> list[str]:
     return seen[:10]
 
 
+def _hidden_reason(hidden: list[str], rubric: Rubric | None) -> str:
+    if rubric is None:
+        return ""
+    words = requirement_overlap(" ".join(hidden), rubric)
+    return f"chữ ẩn trùng yêu cầu công việc ({', '.join(words[:6])})" if words else ""
+
+
 def detect(
     text: str,
     hidden_text: list[str] | None = None,
     *,
+    rubric: Rubric | None = None,
     classifier: Classifier | None = None,
     judge_model: BaseChatModel | None = None,
     use_judge: bool = True,
@@ -84,13 +99,18 @@ def detect(
     llm_cfg: Settings = settings,
 ) -> InjectionVerdict:
     hidden = hidden_text or []
-    signals = collect_signals(text, hidden, classifier, cfg)
+    signals = collect_signals(text, hidden, classifier, cfg, rubric)
     score = combine(signals)
     spans = _spans(signals)
 
     if score >= cfg.attack_threshold:
         return InjectionVerdict(
-            is_attack=True, score=score, spans=spans, signals=signals, decided_by="rules"
+            is_attack=True,
+            score=score,
+            spans=spans,
+            signals=signals,
+            decided_by="rules",
+            reason=_hidden_reason(hidden, rubric),
         )
     if score < cfg.suspicious_threshold:
         return InjectionVerdict(
@@ -117,8 +137,8 @@ def detect(
             JudgeVerdict,
             prompt,
             {
-                "signals": summary,
-                "hidden": " | ".join(hidden) or "none",
+                "signals": escape_cv_text(summary),
+                "hidden_block": wrap_cv("\n".join(hidden) or "none"),
                 "cv_block": wrap_cv(text),
             },
             model=judge_model,

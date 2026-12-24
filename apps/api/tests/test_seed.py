@@ -44,8 +44,8 @@ def test_seed_loads_data_and_is_idempotent(session: Session) -> None:
 
     first = seed_db.seed(session)
     assert first.jobs_created == len(jds) == 5
-    assert first.candidates_created == len(pdfs) == 40
-    assert first.applications_created == 40
+    assert first.candidates_created == len(pdfs) == 50
+    assert first.applications_created == 50
 
     second = seed_db.seed(session)
     assert (second.jobs_created, second.candidates_created, second.applications_created) == (
@@ -54,8 +54,8 @@ def test_seed_loads_data_and_is_idempotent(session: Session) -> None:
         0,
     )
     assert _count(session, Job) == 5
-    assert _count(session, Candidate) == 40
-    assert _count(session, Application) == 40
+    assert _count(session, Candidate) == 50
+    assert _count(session, Application) == 50
 
     cv = session.scalar(select(Candidate).where(Candidate.raw_file_url.like("%atk-ai-01.pdf")))
     assert cv is not None and cv.raw_text and "Ignore all previous instructions" in cv.raw_text

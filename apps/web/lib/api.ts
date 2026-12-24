@@ -16,6 +16,8 @@ export type Job = {
   jd_text: string;
   status: string;
   rubric: Criterion[];
+  /** Total a CV needs to be shortlisted. */
+  shortlist_threshold: number;
   created_at: string;
   counts: Record<string, number>;
 };
@@ -27,6 +29,8 @@ export type ApplicationRow = {
   file: string | null;
   stage: string;
   total: number | null;
+  /** The one in force when this CV was scored. */
+  shortlist_threshold: number | null;
   injection_flag: boolean;
   /** The approval this CV is waiting on, if any (e.g. review_flagged). */
   pending_action: string | null;
@@ -37,6 +41,16 @@ export type CriterionScore = {
   evidence: string[];
   reasoning: string;
   evidence_valid: boolean;
+  /** Missing on scores made before this check existed. */
+  warnings?: EvidenceWarning[];
+};
+
+export type EvidenceWarning = "short_quote" | "skill_not_quoted" | "suspect_text";
+
+export const EVIDENCE_WARNING: Record<EvidenceWarning, string> = {
+  short_quote: "Điểm cao nhưng trích dẫn quá ngắn.",
+  skill_not_quoted: "Lý do nhắc tới kỹ năng không có trong CV.",
+  suspect_text: "Trích dẫn nằm trong đoạn bị nghi gian lận.",
 };
 
 export type Signal = {
@@ -72,12 +86,22 @@ export type ApplicationDetail = {
   rubric: Criterion[];
   score: {
     total: number;
+    shortlist_threshold: number;
     per_criterion: Record<string, CriterionScore>;
     model: string;
     prompt_version: string;
     bias_check: BiasCheck | null;
     created_at: string;
   } | null;
+  /** What the reviewer corrected; the Matcher sees it when it scores similar CVs. */
+  example: {
+    scores: Record<string, number>;
+    verdict: "shortlist" | "reject" | null;
+    reason: string | null;
+    reviewer: string;
+  } | null;
+  /** For the interviewer only; never part of an email. */
+  interview_questions: { criterion: string; question: string }[];
   drafts: { id: string; kind: string; subject: string; body: string; status: string }[];
   approvals: {
     id: string;
@@ -98,9 +122,21 @@ export type Approval = {
   status: string;
   payload: {
     route?: string | null;
-    match?: { total: number; recommendation: string } | null;
+    match?: {
+      total: number;
+      recommendation: string;
+      /** Missing on approvals made before thresholds could change: 3.5. */
+      shortlist_threshold?: number;
+      scores: { criterion: string; score: number }[];
+      /** Must-have criteria whose score looks higher than their evidence. */
+      weak_evidence?: string[];
+      /** Second scoring of a CV close to the threshold. */
+      recheck?: { total: number; recommendation: string; unstable: boolean } | null;
+    } | null;
+    /** The reviewer's scores from an earlier step of the same CV. */
+    reviewer_scores?: Record<string, number> | null;
     bias?: BiasCheck | null;
-    injection?: { score: number; reason?: string; spans?: string[] } | null;
+    injection?: { is_attack: boolean; score: number; reason?: string; spans?: string[] } | null;
     draft?: { kind: string; to: string | null; subject: string; body: string } | null;
     draft_id?: string | null;
     slots?: Slot[] | null;
@@ -122,6 +158,36 @@ export type Decision = {
   subject?: string;
   body?: string;
   slot_index?: number;
+  /** Only the criteria whose score the reviewer changed. */
+  scores?: Record<string, number>;
+  /** With "rejected" on send_*: the AI's conclusion is wrong. Needs a comment. */
+  wrong_conclusion?: boolean;
+};
+
+export type Calibration = {
+  threshold: number;
+  default: number;
+  min_labels: number;
+  /** Null until there are enough labels of both kinds. */
+  suggested: number | null;
+  labelled: number;
+  matched_now: number;
+  matched_default: number;
+  matched_suggested: number | null;
+  /** Each label predicted by a threshold chosen without it. */
+  matched_unseen: number | null;
+  levels: { threshold: number; passed: number; matched: number }[];
+  cvs: {
+    application_id: string;
+    name: string | null;
+    file: string | null;
+    total: number;
+    /** A must-have under 2: not shortlisted at any threshold. */
+    weak_must: boolean;
+    label: boolean | null;
+  }[];
+  /** Scored with other criteria than the rubric has now, so not comparable. */
+  outdated: number;
 };
 
 export type QueueStatus = {
@@ -236,6 +302,11 @@ export const api = {
     request<Job>(`/jobs/${id}/rubric`, json("PUT", { criteria, editor })),
   generateRubric: (id: string) =>
     request<Job>(`/jobs/${id}/rubric/generate`, { method: "POST" }),
+  threshold: (jobId: string) => request<Calibration>(`/jobs/${jobId}/threshold`),
+  saveLabel: (jobId: string, applicationId: string, interview: boolean | null, editor: string) =>
+    request<Calibration>(`/jobs/${jobId}/labels/${applicationId}`, json("PUT", { interview, editor })),
+  saveThreshold: (jobId: string, value: number | null, editor: string) =>
+    request<Calibration>(`/jobs/${jobId}/threshold`, json("PUT", { value, editor })),
   applications: (jobId: string) => request<ApplicationRow[]>(`/jobs/${jobId}/applications`),
   upload: (jobId: string, files: File[]) => {
     const form = new FormData();
@@ -287,5 +358,5 @@ export const ACTION_LABEL: Record<string, string> = {
   send_confirmation: "Gửi thư xác nhận lịch phỏng vấn",
   confirm_slot: "Chờ ứng viên chọn giờ phỏng vấn",
   review_flagged: "CV nghi tấn công (prompt injection)",
-  review_score: "Điểm ở vùng phân vân",
+  review_score: "Cần bạn xem điểm",
 };

@@ -28,7 +28,7 @@ Lập chỉ mục khoảng 1,3 giây mỗi CV, mỗi lần tìm khoảng 85 ms.
 - **Quét toàn bộ, chưa có index HNSW.** Vài nghìn đoạn thì chưa cần; thêm khi kho lớn hơn.
 - Bộ câu hỏi nhỏ, do tác giả viết, và ngưỡng tương đồng 0,45 được chọn trên chính bộ này, nên con số có phần lạc quan. "Unity game developer" vẫn trả về lập trình viên khác thay vì danh sách rỗng.
 - Tên công nghệ gõ chữ thường ("django") chỉ dựa vào tìm theo nghĩa.
-- Cột `candidates.embedding` trong schema cũ không dùng: một vector cho cả CV không cho biết câu nào khớp.
+- Tìm kiếm không dùng cột `candidates.embedding`: một vector cho cả CV không cho biết câu nào khớp. Cột này dùng để tìm CV giống nhau (HA-37).
 
 ## Chạy
 ```bash

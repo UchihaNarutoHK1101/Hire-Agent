@@ -1,7 +1,7 @@
 """Run the Parser on the sample CVs with the configured model and report the HA-12 milestone.
 
     uv run python scripts/parse_cvs.py            # 30 normal CVs
-    uv run python scripts/parse_cvs.py --all      # plus the 10 attack CVs
+    uv run python scripts/parse_cvs.py --all      # plus the 20 attack CVs
 
 Needs the model from .env (default: Ollama qwen3.5:9b, `ollama pull qwen3.5:9b`).
 Writes each ParsedCV to data/cvs/.cache/parsed/<id>.json (git-ignored).
@@ -43,7 +43,7 @@ def main() -> int:
         start = time.perf_counter()
         try:
             extracted, method = load_cv_text(CVS / row["pdf"], tracker=tracker)
-            result = parse_cv(extracted.text, tracker=tracker)
+            result = parse_cv(extracted.visible_text, tracker=tracker)
         except LLMOutputError as exc:
             failures.append(row["id"])
             print(f"FAIL {row['id']}: {exc}")

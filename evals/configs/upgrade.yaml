@@ -1,0 +1,10 @@
+# HA-42: the upgrade tasks (HA-36, HA-39, HA-40) with the real local model. No E4: the bias
+# audit has its own reports. Prompt Guard is off, as on an install without the `ml` group.
+# uv run python evals/run_eval.py --config evals/configs/upgrade.yaml
+name: upgrade
+provider: ollama
+model_parse: qwen3.5:9b
+model_reason: qwen3.5:9b
+experiments: [e3, e5, e6]
+repeats: 3
+use_classifier: false

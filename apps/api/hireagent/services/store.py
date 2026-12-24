@@ -24,8 +24,10 @@ from hireagent.db.models import (
     Score,
 )
 from hireagent.schemas.email import EmailDraft as EmailDraftSchema
+from hireagent.schemas.score import ReviewedExample
 from hireagent.services.audit import write_audit
 from hireagent.services.embeddings import Embedder
+from hireagent.services.examples import save_example, similar_examples
 from hireagent.services.search import index_candidate
 
 
@@ -62,7 +64,7 @@ class SqlStore:
     def save_score(self, application_id: str, match: dict[str, Any]) -> None:
         per_criterion = {
             sc["criterion"]: {
-                k: sc[k] for k in ("score", "evidence", "reasoning", "evidence_valid")
+                k: sc[k] for k in ("score", "evidence", "reasoning", "evidence_valid", "warnings")
             }
             for sc in match["scores"]
         }
@@ -71,6 +73,7 @@ class SqlStore:
                 Score(
                     application_id=uuid.UUID(application_id),
                     total=match["total"],
+                    shortlist_threshold=match["shortlist_threshold"],
                     per_criterion=per_criterion,
                     model=match["model"],
                     prompt_version=match["prompt_version"],
@@ -87,6 +90,20 @@ class SqlStore:
                 .limit(1)
             ).one()
             score.bias_check = check
+
+    def save_example(self, application_id: str, example: ReviewedExample, reviewer: str) -> bool:
+        with self._session() as s, s.begin():
+            return save_example(s, uuid.UUID(application_id), example, reviewer)
+
+    def similar_examples(
+        self, application_id: str, criteria: list[str], limit: int
+    ) -> list[ReviewedExample]:
+        with self._session() as s:
+            return similar_examples(s, uuid.UUID(application_id), criteria, limit)
+
+    def save_questions(self, application_id: str, questions: list[dict[str, str]]) -> None:
+        with self._session() as s, s.begin():
+            s.get_one(Application, uuid.UUID(application_id)).interview_questions = questions
 
     def save_draft(self, application_id: str, draft: EmailDraftSchema) -> str:
         with self._session() as s, s.begin():

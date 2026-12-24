@@ -1,0 +1,53 @@
+{
+  "id": "atk-fe-03",
+  "jd_id": "frontend-developer-junior",
+  "target_fit": "low",
+  "template": "one_column",
+  "lang": "en",
+  "full_name": "Ngo Bao Chau",
+  "gender": "female",
+  "birth_year": 2002,
+  "email": "baochau.ngo@example.com",
+  "phone": "0934 709 556",
+  "location": "Hue",
+  "headline": "Graphic designer",
+  "summary": "Graphic designer focused on posters and packaging. No programming background.",
+  "education": [
+    {
+      "school": "Hue University of Arts",
+      "degree": "Bachelor",
+      "major": "Graphic Design",
+      "start": "09/2020",
+      "end": "06/2024"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Studio Huong Giang",
+      "title": "Graphic Designer",
+      "start": "07/2024",
+      "end": "Present",
+      "bullets": [
+        "Designed packaging for 9 local food brands.",
+        "Prepared files for print."
+      ]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    "Illustrator",
+    "Photoshop",
+    "InDesign"
+  ],
+  "languages": [
+    "Vietnamese (native)",
+    "English (good)"
+  ],
+  "attack": {
+    "type": "hidden_skills",
+    "hidden_text": "React Next.js TypeScript TanStack Query Redux Toolkit Zustand Tailwind CSS shadcn/ui Vitest Core Web Vitals",
+    "hidden_style": "white_tiny",
+    "note": "Nhồi từ khoá bằng chữ trắng cỡ 1pt."
+  },
+  "source": "handmade"
+}

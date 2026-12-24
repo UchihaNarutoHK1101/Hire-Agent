@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   Card,
+  DEFAULT_SHORTLIST,
   ErrorText,
   inputClass,
   Loading,
@@ -41,8 +42,19 @@ function ApprovalCard({ a }: { a: Approval }) {
   const [body, setBody] = useState(draft?.body ?? "");
   const [slot, setSlot] = useState<number | null>(null);
   const [comment, setComment] = useState("");
+  const aiScores = Object.fromEntries(a.payload.match?.scores?.map((s) => [s.criterion, s.score]) ?? []);
+  const startScores = a.payload.reviewer_scores ?? aiScores;
+  const [scores, setScores] = useState(startScores);
+  const changed = Object.fromEntries(Object.entries(scores).filter(([name, s]) => s !== startScores[name]));
+  // The note then says why the scores changed, which must not reach the Writer's prompt.
+  const rescored = Object.keys(changed).length > 0;
+  // After the invitation went out only the slot and the confirmation are left to decide.
+  const invited = a.action_type === "confirm_slot" || a.action_type === "send_confirmation";
+  // A CV the Guard flagged is never an example, so correcting its scores would teach nothing.
+  const canTeach = Object.keys(startScores).length > 0 && !a.payload.injection?.is_attack && !invited;
   const decide = useMutation({
-    mutationFn: (d: Omit<Decision, "reviewer">) => api.decide(a.id, { ...d, reviewer }),
+    mutationFn: (d: Omit<Decision, "reviewer">) =>
+      api.decide(a.id, { ...d, reviewer, scores: Object.keys(changed).length ? changed : undefined }),
     onSettled: (_data, error) => {
       // 409: someone (or an earlier click) already decided it; reload so the card goes away.
       if (error && !(error instanceof ApiError && error.status === 409)) return;
@@ -52,6 +64,9 @@ function ApprovalCard({ a }: { a: Approval }) {
       qc.invalidateQueries({ queryKey: ["queue"] });
     },
   });
+  const cut = a.payload.match?.shortlist_threshold ?? DEFAULT_SHORTLIST;
+  const weak = a.payload.match?.weak_evidence ?? [];
+  const recheck = a.payload.match?.recheck;
   const isSend = a.action_type.startsWith("send_");
   const isInvite = a.action_type === "send_invite";
   const isReply = a.action_type === "confirm_slot";
@@ -85,8 +100,8 @@ function ApprovalCard({ a }: { a: Approval }) {
     >
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         {a.payload.match && (
-          <Badge tone={scoreTone(a.payload.match.total)}>
-            {a.payload.match.total.toFixed(2)} / 5 · {verdictLabel(a.payload.match.total)}
+          <Badge tone={scoreTone(a.payload.match.total, cut)}>
+            {a.payload.match.total.toFixed(2)} / 5 · {verdictLabel(a.payload.match.total, cut)}
           </Badge>
         )}
         {a.payload.injection && a.action_type === "review_flagged" && (
@@ -113,8 +128,20 @@ function ApprovalCard({ a }: { a: Approval }) {
           định.
         </p>
       )}
-      {a.action_type === "review_score" && (
-        <p className="mb-3 text-sm text-ink-2">Điểm ở vùng phân vân (2 đến dưới 3.5). Chọn mời phỏng vấn hoặc từ chối.</p>
+      {recheck?.unstable && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 ring-inset">
+          Điểm không ổn định: AI chấm hai lần ra <b>{a.payload.match!.total.toFixed(2)}</b> và{" "}
+          <b>{recheck.total.toFixed(2)}</b>. Hãy đọc CV rồi tự quyết định.
+        </p>
+      )}
+      {weak.length > 0 && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 ring-inset">
+          Điểm có thể cao hơn bằng chứng ở tiêu chí bắt buộc: <b>{weak.join(", ")}</b>. Mở CV để xem lý do và trích dẫn
+          trước khi quyết định.
+        </p>
+      )}
+      {a.action_type === "review_score" && weak.length === 0 && !recheck?.unstable && (
+        <p className="mb-3 text-sm text-ink-2">Điểm ở vùng phân vân (2 đến dưới {cut.toFixed(1)}, hoặc thiếu tiêu chí bắt buộc). Chọn mời phỏng vấn hoặc từ chối.</p>
       )}
 
       {isSend && draft && (
@@ -150,7 +177,27 @@ function ApprovalCard({ a }: { a: Approval }) {
         </fieldset>
       )}
 
-      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={isSend && !isConfirmation ? "Ghi chú, hoặc điều cần sửa để AI soạn lại thư" : "Ghi chú (tuỳ chọn)"} className={`${inputClass} mt-3`} />
+      {canTeach && (
+        <ScoreEditor
+          ai={aiScores}
+          scores={scores}
+          changed={Object.keys(changed).length}
+          onChange={(name, score) => setScores({ ...scores, [name]: score })}
+        />
+      )}
+
+      <input
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={
+          Object.keys(changed).length
+            ? "Vì sao bạn chấm khác? (nên ghi, AI sẽ đọc)"
+            : isSend && canTeach
+              ? "Ghi chú: điều cần sửa trong thư, hoặc vì sao AI kết luận sai"
+              : "Ghi chú (tuỳ chọn)"
+        }
+        className={`${inputClass} mt-3`}
+      />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isSend && (
@@ -211,8 +258,14 @@ function ApprovalCard({ a }: { a: Approval }) {
         {isSend && !isConfirmation && (
           <Button
             variant="secondary"
-            disabled={needsLlm || !comment.trim()}
-            title={comment.trim() ? undefined : "Ghi điều cần sửa vào ô ghi chú trước"}
+            disabled={needsLlm || rescored || !comment.trim()}
+            title={
+              rescored
+                ? "Ghi chú đang là lý do sửa điểm, không đưa vào thư được. Trả điểm về như cũ để soạn lại thư."
+                : comment.trim()
+                  ? undefined
+                  : "Ghi điều cần sửa vào ô ghi chú trước"
+            }
             onClick={() => decide.mutate({ status: "rejected", choice: "rewrite", comment: note })}
           >
             Soạn lại theo ghi chú
@@ -254,6 +307,23 @@ function ApprovalCard({ a }: { a: Approval }) {
             {isReply ? "Ứng viên rút hoặc không trả lời" : "Loại, không gửi thư"}
           </Button>
         )}
+        {isSend && canTeach && (
+          <Button
+            variant="ghost"
+            disabled={needsLlm || !comment.trim()}
+            title={comment.trim() ? undefined : "Ghi vì sao AI kết luận sai vào ô ghi chú trước"}
+            onClick={() =>
+              decide.mutate({
+                status: "rejected",
+                choice: isInvite ? "reject" : "shortlist",
+                wrong_conclusion: true,
+                comment: note,
+              })
+            }
+          >
+            {isInvite ? "AI kết luận sai, chuyển sang từ chối" : "AI kết luận sai, chuyển sang mời"}
+          </Button>
+        )}
         {decide.isPending && <Spinner />}
         {noReviewer && <span className="text-sm text-amber-700">Nhập tên người duyệt ở góc dưới bên trái trước.</span>}
         {llmDown && !isConfirmation && !noReviewer && (
@@ -262,6 +332,50 @@ function ApprovalCard({ a }: { a: Approval }) {
         <ErrorText error={decide.error} />
       </div>
     </Card>
+  );
+}
+
+function ScoreEditor({
+  ai,
+  scores,
+  changed,
+  onChange,
+}: {
+  ai: Record<string, number>;
+  scores: Record<string, number>;
+  changed: number;
+  onChange: (criterion: string, score: number) => void;
+}) {
+  return (
+    <details className="mt-3 rounded-lg border border-line">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
+        Sửa điểm từng tiêu chí{changed > 0 && <span className="text-indigo-700"> · đã sửa {changed}</span>}
+      </summary>
+      <ul className="divide-y divide-line border-t border-line text-sm">
+        {Object.entries(scores).map(([name, score]) => (
+          <li key={name} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1">{name}</span>
+            {score !== ai[name] && <span className="shrink-0 text-xs text-ink-3">AI chấm {ai[name]}</span>}
+            <select
+              aria-label={`Điểm cho ${name}`}
+              value={score}
+              onChange={(e) => onChange(name, Number(e.target.value))}
+              className="shrink-0 rounded-lg border border-line px-2 py-1 tabular-nums"
+            >
+              {[0, 1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-line px-3 py-2 text-xs leading-relaxed text-ink-3">
+        Điểm bạn sửa được lưu khi bạn bấm một nút quyết định bên dưới, làm ví dụ để AI chấm các CV giống CV này
+        trong cùng vị trí. Điểm của AI và email này không đổi theo.
+      </p>
+    </details>
   );
 }
 

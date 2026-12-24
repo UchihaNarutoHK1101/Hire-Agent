@@ -27,8 +27,9 @@ from hireagent.db.models import (
 from hireagent.db.session import get_session
 from hireagent.llm.health import llm_problem
 from hireagent.routers.deps import get_redis
-from hireagent.schemas.rubric import Criterion, Rubric
+from hireagent.schemas.rubric import DEFAULT_SHORTLIST, Criterion, Rubric
 from hireagent.services.audit import write_audit
+from hireagent.services.thresholds import MAX_LEVEL, MIN_LEVEL, Calibration, calibration
 from hireagent.worker import (
     enqueue_batch,
     enqueue_existing,
@@ -50,6 +51,7 @@ class JobOut(BaseModel):
     jd_text: str
     status: str
     rubric: list[dict[str, Any]]
+    shortlist_threshold: float
     created_at: datetime
     counts: dict[str, int]
 
@@ -66,6 +68,7 @@ class ApplicationRow(BaseModel):
     file: str | None
     stage: str
     total: float | None
+    shortlist_threshold: float | None
     injection_flag: bool
     pending_action: str | None = Field(
         default=None, description="action_type of the approval waiting for a reviewer, if any"
@@ -95,6 +98,7 @@ def _out(session: Session, job: Job) -> JobOut:
         jd_text=job.jd_text,
         status=job.status.value,
         rubric=list(job.rubric or []),
+        shortlist_threshold=job.shortlist_threshold or DEFAULT_SHORTLIST,
         created_at=job.created_at,
         counts=_counts(session, job.id),
     )
@@ -178,6 +182,75 @@ def generate(job_id: uuid.UUID, session: Annotated[Session, Depends(get_session)
     return _out(session, job)
 
 
+class LabelIn(BaseModel):
+    interview: bool | None = Field(description="Worth an interview; null removes the label")
+    editor: str = "user"
+
+
+class ThresholdIn(BaseModel):
+    value: float | None = Field(ge=MIN_LEVEL, le=MAX_LEVEL, description="null: the default")
+    editor: str = "user"
+
+
+@router.get("/{job_id}/threshold", response_model=Calibration)
+def get_threshold(
+    job_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+) -> Calibration:
+    return calibration(session, _job(session, job_id))
+
+
+@router.put("/{job_id}/labels/{application_id}", response_model=Calibration)
+def put_label(
+    job_id: uuid.UUID,
+    application_id: uuid.UUID,
+    body: LabelIn,
+    session: Annotated[Session, Depends(get_session)],
+) -> Calibration:
+    """Only a label: the threshold changes when the recruiter saves one."""
+    with session.begin():
+        job = _job(session, job_id)
+        app = session.get(Application, application_id)
+        if app is None or app.job_id != job_id:
+            raise HTTPException(404, "application not found")
+        app.interview_label = body.interview
+        write_audit(
+            session,
+            actor=f"user:{body.editor}",
+            action="label_interview",
+            entity="application",
+            entity_id=str(application_id),
+            output={"interview": body.interview},
+        )
+        session.flush()
+        return calibration(session, job)
+
+
+@router.put("/{job_id}/threshold", response_model=Calibration)
+def put_threshold(
+    job_id: uuid.UUID, body: ThresholdIn, session: Annotated[Session, Depends(get_session)]
+) -> Calibration:
+    """For CVs scored from now on; earlier scores keep the conclusion they were given."""
+    with session.begin():
+        job = _job(session, job_id)
+        before = calibration(session, job)
+        job.shortlist_threshold = body.value
+        write_audit(
+            session,
+            actor=f"user:{body.editor}",
+            action="calibrate_threshold",
+            entity="job",
+            entity_id=str(job_id),
+            output={
+                "from": before.threshold,
+                "to": body.value or DEFAULT_SHORTLIST,
+                "suggested": before.suggested,
+                "labels": before.labelled,
+            },
+        )
+        session.flush()
+        return calibration(session, job)
+
+
 @router.get("/{job_id}/applications", response_model=list[ApplicationRow])
 def list_applications(
     job_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
@@ -189,7 +262,7 @@ def list_applications(
         .subquery()
     )
     rows = session.execute(
-        select(Application, Candidate, Score.total)
+        select(Application, Candidate, Score.total, Score.shortlist_threshold)
         .join(Candidate, Candidate.id == Application.candidate_id)
         .outerjoin(latest, latest.c.application_id == Application.id)
         .outerjoin(
@@ -215,10 +288,11 @@ def list_applications(
             file=Path(cand.raw_file_url).name if cand.raw_file_url else None,
             stage=app.stage.value,
             total=total,
+            shortlist_threshold=threshold,
             injection_flag=cand.injection_flag,
             pending_action=pending.get(app.id),
         )
-        for app, cand, total in rows
+        for app, cand, total, threshold in rows
     ]
 
 

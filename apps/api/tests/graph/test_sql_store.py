@@ -75,7 +75,7 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
         assert app.candidate.parsed and app.candidate.full_name == "Le Quang Huy"
         assert not app.candidate.injection_flag
         score = s.scalars(select(Score).where(Score.application_id == app.id)).one()
-        assert score.prompt_version == "matcher.v1"
+        assert score.prompt_version == "matcher.v4"
         draft = s.scalars(select(EmailDraft).where(EmailDraft.application_id == app.id)).one()
         assert draft.status == EmailStatus.DRAFT
         approval = s.scalars(select(Approval).where(Approval.application_id == app.id)).one()
@@ -119,6 +119,7 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
             "score",
             "bias_check",
             "propose_slots",
+            "suggest_questions",
             "draft_invite",
             "request_approval",
             "decision_approved",
@@ -135,3 +136,35 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
         assert "user:kien" in actors
         found = find_application_by_hash(s, file_sha256(DATA / "cv-ai-01.pdf"))
         assert found is not None
+
+
+def test_both_scorings_are_saved_and_the_first_is_the_score(
+    sessions: sessionmaker[Session],
+) -> None:
+    from .test_recheck import BELOW, PASS, answer_in_turn, match_draft
+
+    app_id = seed(sessions)
+    _, _, fake = make(PASS)
+    answer_in_turn(fake, [match_draft(PASS), match_draft(BELOW)])
+    deps = Deps(
+        store=SqlStore(sessions),
+        calendar=MockCalendar(),
+        outbox=MemoryOutbox(),
+        parse_model=fake,
+        reason_model=fake,
+        use_classifier=False,
+    )
+    state: dict[str, Any] = {
+        "application_id": app_id,
+        "cv_path": str(DATA / "cv-ai-01.pdf"),
+        "job_title": "AI Engineer Intern",
+        "rubric": RUBRIC.model_dump(),
+    }
+    config = {"configurable": {"thread_id": app_id}}
+    build_graph(deps, InMemorySaver()).invoke(state, config)  # type: ignore[arg-type]
+    with sessions() as s:
+        totals = s.scalars(select(Score.total).order_by(Score.created_at)).all()
+        from hireagent.routers.applications import metrics
+
+        assert metrics(s)["avg_score"] == pytest.approx(totals[1], abs=0.01)
+    assert totals[0] == 3.0 and totals[1] > 3.6

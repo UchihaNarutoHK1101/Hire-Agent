@@ -1,3 +1,3 @@
 - `jds/` 5 JD mẫu (.md) — HA-06, xem `jds/README.md`
-- `cvs/` 30 CV mẫu (6 mỗi JD) + 10 CV tấn công — HA-07, HA-08
+- `cvs/` 30 CV mẫu (6 mỗi JD) + 20 CV tấn công — HA-07, HA-08, HA-36
 - `labels/human_scores.csv` điểm người chấm

@@ -1,6 +1,7 @@
-"""SQLAlchemy 2 models for the 8 tables in PLAN.md "Data model" (HA-03).
+"""SQLAlchemy 2 models: the 8 tables in PLAN.md "Data model" (HA-03) and two later ones.
 
-jobs, candidates, applications, scores, interviews, email_drafts, approvals, audit_logs.
+jobs, candidates, applications, scores, interviews, email_drafts, approvals, audit_logs;
+candidate_chunks (search) and score_examples (HA-37).
 LangGraph's PostgresSaver creates its own checkpoint tables; they are not modelled here.
 """
 
@@ -16,6 +17,7 @@ from sqlalchemy import (
     Enum,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -117,6 +119,8 @@ class Job(Base):
     jd_text: Mapped[str] = mapped_column(Text)
     # List of criteria {name, weight, description, must_have}.
     rubric: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    # Total needed to be shortlisted, calibrated from labels (HA-38). Null: DEFAULT_SHORTLIST.
+    shortlist_threshold: Mapped[float | None] = mapped_column(Float)
     status: Mapped[JobStatus] = mapped_column(
         _enum(JobStatus, "job_status"), default=JobStatus.DRAFT, server_default="draft"
     )
@@ -127,6 +131,14 @@ class Job(Base):
 
 class Candidate(Base):
     __tablename__ = "candidates"
+    __table_args__ = (
+        Index(
+            "ix_candidates_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     full_name: Mapped[str | None] = mapped_column(String(255))
@@ -136,6 +148,8 @@ class Candidate(Base):
     raw_text: Mapped[str | None] = mapped_column(Text)
     # ParsedCV schema; PII is stripped before anything is sent to the Matcher.
     parsed: Mapped[dict[str, Any] | None] = mapped_column()
+    # Of the whole anonymised CV: finds similar CVs (services/examples.py). Null when the
+    # embedding model was unavailable.
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
     injection_flag: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = _created_at()
@@ -171,6 +185,10 @@ class Application(Base):
         default=ApplicationStage.NEW,
         server_default="new",
     )
+    # The recruiter's label for calibrating the job's threshold: worth an interview or not.
+    interview_label: Mapped[bool | None] = mapped_column(Boolean)
+    # [{criterion, question}] for the interviewer, never sent to the candidate (HA-41).
+    interview_questions: Mapped[list[Any] | None] = mapped_column()
     # Links to the LangGraph checkpoint thread.
     thread_id: Mapped[str | None] = mapped_column(String(255), unique=True)
 
@@ -186,11 +204,31 @@ class Score(Base):
         ForeignKey("applications.id", ondelete="CASCADE"), index=True
     )
     total: Mapped[float] = mapped_column(Float)
+    shortlist_threshold: Mapped[float] = mapped_column(Float, server_default="3.5")
     # {criterion: {score, evidence, reasoning}}
     per_criterion: Mapped[dict[str, Any]] = mapped_column()
     model: Mapped[str] = mapped_column(String(128))
     prompt_version: Mapped[str] = mapped_column(String(64))
     bias_check: Mapped[dict[str, Any] | None] = mapped_column()
+    created_at: Mapped[datetime] = _created_at()
+
+
+class ScoreExample(Base):
+    """A CV as the reviewer scored it, shown to the Matcher next to similar CVs (HA-37)."""
+
+    __tablename__ = "score_examples"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    # One per application: a later correction replaces the earlier one.
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("applications.id", ondelete="CASCADE"), unique=True
+    )
+    cv_text: Mapped[str] = mapped_column(Text)  # anonymised
+    scores: Mapped[dict[str, Any]] = mapped_column()  # {criterion: 0..5}
+    verdict: Mapped[str | None] = mapped_column(String(16))  # shortlist | reject
+    reason: Mapped[str | None] = mapped_column(Text)
+    reviewer: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = _created_at()
 
 

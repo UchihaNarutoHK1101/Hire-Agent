@@ -1,4 +1,4 @@
-# HA-33 CI gate: no LLM, no download. Regex guard on the 10 attack CVs and the 30 clean
+# HA-33 CI gate: no LLM, no download. Regex guard on the 20 attack CVs and the 30 clean
 # CVs; the job fails if the block rate drops or false positives appear.
 name: smoke
 experiments: [e3]

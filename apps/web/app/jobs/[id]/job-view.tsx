@@ -8,6 +8,7 @@ import { ArrowLeftIcon } from "@/components/icons";
 import { Card, ErrorText, Loading, Tabs } from "@/components/ui";
 import { RubricEditor } from "./rubric-editor";
 import { Pipeline } from "./pipeline";
+import { ThresholdCard } from "./threshold-card";
 
 export function JobView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -40,7 +41,12 @@ export function JobView({ params }: { params: Promise<{ id: string }> }) {
         onChange={setTab}
       />
       {tab === "pipeline" && <Pipeline job={j} openRubric={() => setTab("rubric")} />}
-      {tab === "rubric" && <RubricEditor job={j} />}
+      {tab === "rubric" && (
+        <>
+          <RubricEditor job={j} />
+          <ThresholdCard job={j} />
+        </>
+      )}
       {tab === "jd" && (
         <Card>
           <pre className="max-w-3xl font-sans text-sm leading-relaxed whitespace-pre-wrap text-ink-2">{j.jd_text}</pre>

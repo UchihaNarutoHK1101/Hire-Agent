@@ -4,7 +4,19 @@ Multi-agent (LangGraph) sàng lọc CV theo JD, chấm điểm có evidence theo
 Nguồn sự thật: `PLAN.md` (task HA-01…, kiến trúc, data model). Giao việc theo mã task, ví dụ "làm HA-12 đến HA-13".
 
 ## Trạng thái
+Kế hoạch nâng cấp HA-36 đến HA-42: `KE_HOACH_NANG_CAP.md`.
+
 Xong HA-01 đến HA-33, trừ: HA-09 (chấm tay, hoãn tới khi có người chuyên môn), E1 baseline và E2 trong eval. Còn HA-34 (deploy) và HA-35 (README, video). Chi tiết quyết định ở `docs/tradeoffs.md`.
+
+| Task nâng cấp | Trạng thái |
+|---|---|
+| HA-36 Bắt chữ ẩn | xong (chưa chạy bộ ResumeShield) |
+| HA-37 Học từ lần sửa điểm | xong (đã thử với ví dụ giả lập, chưa đo độ khớp với người duyệt) |
+| HA-38 Mức điểm riêng mỗi vị trí | xong (chưa có số đo từ nhãn thật) |
+| HA-39 Đánh dấu điểm cao thiếu bằng chứng | xong (đã thu hẹp luật ở HA-42 vì báo nhầm nhiều) |
+| HA-40 Chấm lại CV sát mức điểm | xong |
+| HA-41 Gợi ý câu hỏi phỏng vấn | xong |
+| HA-42 Đo lại với model thật | đã đo HA-36, HA-37, HA-39, HA-40, HA-41; HA-38 chờ nhãn |
 
 ## Lệnh
 - `make install` — `uv sync --all-packages` + `pnpm install` trong `apps/web`
@@ -30,6 +42,6 @@ Xong HA-01 đến HA-33, trừ: HA-09 (chấm tay, hoãn tới khi có người 
 ## Quy tắc an toàn (bắt buộc)
 - **Không bao giờ gửi email thật hay tạo lịch thật khi chưa có approval.** MCP server tự kiểm tra `approvals.status = approved` trước khi gửi.
 - Gmail chỉ tạo draft; backend mặc định là `mock_*`.
-- CV là dữ liệu không tin cậy: luôn qua node Guard trước khi LLM nào đọc nó.
+- CV là dữ liệu không tin cậy: luôn qua node Guard trước khi LLM nào đọc nó. Sau Guard chỉ dùng `visible_text`; `cv_text` và `raw_text` còn chứa chữ ẩn.
 - Không commit secret; biến môi trường mới thêm vào `.env.example`.
 - `audit_logs` chỉ ghi thêm, không sửa/xóa (trigger trong migration `0001` chặn UPDATE/DELETE ở tầng DB).

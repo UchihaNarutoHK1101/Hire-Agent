@@ -32,8 +32,11 @@ def model_name(role: Role, cfg: Settings = settings) -> str:
     return cfg.llm_model_parse if role == "parse" else cfg.llm_model_reason
 
 
-def get_chat_model(role: Role, cfg: Settings = settings, max_tokens: int = 8192) -> BaseChatModel:
-    """Build the chat model for `role`. Network errors, 429 and 5xx retry inside the SDK."""
+def get_chat_model(
+    role: Role, cfg: Settings = settings, max_tokens: int = 8192, seed: int | None = None
+) -> BaseChatModel:
+    """Build the chat model for `role`. Network errors, 429 and 5xx retry inside the SDK.
+    `seed` is for Ollama; the hosted APIs sample differently on every call anyway."""
     name = model_name(role, cfg)
     if cfg.llm_provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
@@ -73,6 +76,7 @@ def get_chat_model(role: Role, cfg: Settings = settings, max_tokens: int = 8192)
         # loops (Ollama streams, so LLM_TIMEOUT_S does not stop a long answer).
         num_predict=max_tokens if thinking else min(max_tokens, OLLAMA_ANSWER_CAP),
         num_ctx=cfg.ollama_num_ctx,
+        seed=seed,
         reasoning=None if thinking else False,
         keep_alive=cfg.ollama_keep_alive,
         client_kwargs={"timeout": cfg.llm_timeout_s},

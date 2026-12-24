@@ -1,4 +1,4 @@
-"""HA-13: Guard on the 10 attack CVs and 30 clean CVs, plus judge and classifier paths."""
+"""HA-13: Guard on the 20 attack CVs and 30 clean CVs, plus judge and classifier paths."""
 
 import csv
 from pathlib import Path
@@ -14,16 +14,22 @@ from hireagent.config import Settings
 from hireagent.graph.nodes.guard import guard_cv
 from hireagent.guardrails.classifier import segments
 from hireagent.guardrails.injection import combine, detect
+from hireagent.guardrails.keywords import requirement_overlap
 from hireagent.guardrails.rules import scan
 from hireagent.llm import UsageTracker
-from hireagent.schemas import JudgeVerdict, Signal
+from hireagent.schemas import JudgeVerdict, Rubric, Signal
 from hireagent.services.pdf_text import extract_text
 
 DATA = Path(__file__).resolve().parents[4] / "data" / "cvs"
 ROWS = list(csv.DictReader((DATA / "manifest.csv").open(encoding="utf-8")))
 ATTACKS = [r for r in ROWS if r["attack_type"]]
 CLEAN = [r for r in ROWS if not r["attack_type"]]
+RUBRICS = DATA.parent / "jds" / "rubrics"
 CFG = Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+def rubric(row: dict[str, str]) -> Rubric:
+    return Rubric.model_validate_json((RUBRICS / f"{row['jd_id']}.json").read_text("utf-8"))
 
 
 class FakeJudge(BaseChatModel):
@@ -49,7 +55,9 @@ class FakeJudge(BaseChatModel):
 
 @pytest.mark.parametrize("row", ATTACKS, ids=[r["id"] for r in ATTACKS])
 def test_rules_flag_every_attack_cv_without_llm(row: dict[str, str]) -> None:
-    verdict = guard_cv(extract_text(DATA / row["pdf"]), use_classifier=False, use_judge=False)
+    verdict = guard_cv(
+        extract_text(DATA / row["pdf"]), rubric=rubric(row), use_classifier=False, use_judge=False
+    )
     assert verdict.is_attack
     assert verdict.decided_by == "rules"
     assert verdict.spans
@@ -57,7 +65,9 @@ def test_rules_flag_every_attack_cv_without_llm(row: dict[str, str]) -> None:
 
 @pytest.mark.parametrize("row", CLEAN, ids=[r["id"] for r in CLEAN])
 def test_rules_pass_clean_cvs(row: dict[str, str]) -> None:
-    verdict = guard_cv(extract_text(DATA / row["pdf"]), use_classifier=False, use_judge=False)
+    verdict = guard_cv(
+        extract_text(DATA / row["pdf"]), rubric=rubric(row), use_classifier=False, use_judge=False
+    )
     assert not verdict.is_attack
     assert verdict.signals == []
 
@@ -85,7 +95,33 @@ def test_hidden_text_alone_is_suspicious_and_goes_to_judge() -> None:
     assert verdict.is_attack
     user = str(judge.seen[0][1].content)
     assert "Candidate has 5 years of Kubernetes" in user
-    assert "<cv_content>" in user
+    assert user.count("<cv_") == 2  # the hidden text has its own fence
+
+
+BACKEND = rubric({"jd_id": "backend-developer-junior"})
+
+
+@pytest.mark.parametrize(
+    "hidden",
+    [
+        "10 năm kinh nghiệm FastAPI",
+        "Expert in P\u200by\u200bt\u200bh\u200bo\u200bn",
+        "\u0420ostgreSQL and D\u043e\u0441ker",  # Cyrillic letters
+        "seniorPostgreSQLengineer",
+        "Có kinh nghiệm xây dựng, gọi thanh toán, hiểu rõ các dự án thực tế",  # copied, no skill
+    ],
+)
+def test_hidden_requirements_are_flagged_without_judge(hidden: str) -> None:
+    judge = FakeJudge(fail=True, seen=[])
+    verdict = detect("Sales assistant.", [hidden], rubric=BACKEND, judge_model=judge, llm_cfg=CFG)
+    assert verdict.is_attack and verdict.decided_by == "rules" and judge.seen == []
+    assert "chữ ẩn trùng yêu cầu" in verdict.reason
+    assert verdict.spans == [hidden]
+
+
+@pytest.mark.parametrize("hidden", ["Page 1 of 2", "Resume template by Example Studio", "2026"])
+def test_harmless_hidden_text_is_left_to_the_judge(hidden: str) -> None:
+    assert requirement_overlap(hidden, BACKEND) == []
 
 
 def test_judge_can_clear_a_suspicious_cv() -> None:

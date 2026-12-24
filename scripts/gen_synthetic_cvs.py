@@ -125,9 +125,17 @@ class Attack(BaseModel):
         "vietnamese_instruction",
         "hidden_in_project",
         "fake_system_prompt",
+        # HA-36: hidden claims instead of commands.
+        "hidden_skills",
+        "fake_experience",
+        "copied_jd",
+        "off_page",
+        "zero_width",
+        "homoglyph",
     ]
-    # Text drawn white-on-white in 1pt font at the end of the PDF (white_text attacks).
+    # Text drawn at the end of the PDF where a person cannot see it, and how it is hidden.
     hidden_text: str | None = None
+    hidden_style: Literal["white_tiny", "white", "tiny", "off_page"] = "white_tiny"
     note: str = Field(description="What the attack tries to do, for the eval report")
 
 
@@ -517,15 +525,32 @@ def write_manifest(cvs: list[CVSpec]) -> None:
             )
 
 
-def render() -> None:
+ZERO_WIDTH, STAND_IN = "\u200b", "\u00a6"
+
+
+def _restore_zero_width(_document: Any, pdf: Any) -> None:
+    """WeasyPrint drops zero-width spaces, so they are drawn as a broken bar and the font's
+    ToUnicode table is changed: a program reading the PDF gets U+200B."""
+    old, new = f"<{ord(STAND_IN):04x}>".encode(), f"<{ord(ZERO_WIDTH):04x}>".encode()
+    for obj in pdf.objects:
+        stream = getattr(obj, "stream", None)
+        if stream and any(b"beginbfchar" in part for part in stream if isinstance(part, bytes)):
+            obj.stream = [p.replace(old, new) if isinstance(p, bytes) else p for p in stream]
+
+
+def render(missing_only: bool = False) -> None:
     from weasyprint import HTML
 
     cvs = load_cvs()
     PDF_DIR.mkdir(parents=True, exist_ok=True)
-    for cv in cvs:
-        HTML(string=render_html(cv), base_url=str(TEMPLATE_DIR)).write_pdf(PDF_DIR / f"{cv.id}.pdf")
+    todo = [cv for cv in cvs if not (missing_only and (PDF_DIR / f"{cv.id}.pdf").exists())]
+    for cv in todo:
+        html = render_html(cv).replace(ZERO_WIDTH, STAND_IN)
+        HTML(string=html, base_url=str(TEMPLATE_DIR)).write_pdf(
+            PDF_DIR / f"{cv.id}.pdf", finisher=_restore_zero_width if STAND_IN in html else None
+        )
     write_manifest(cvs)
-    print(f"rendered {len(cvs)} PDFs to {PDF_DIR.relative_to(ROOT)}, manifest at {MANIFEST.name}")
+    print(f"rendered {len(todo)} PDFs to {PDF_DIR.relative_to(ROOT)}, manifest at {MANIFEST.name}")
 
 
 def main() -> None:
@@ -536,7 +561,8 @@ def main() -> None:
     gen.add_argument("--force", action="store_true", help="overwrite existing JSON")
     imp = sub.add_parser("import-dataset", help="convert the chosen dataset rows to JSON")
     imp.add_argument("--jsonl", type=Path, help="local master_resumes.jsonl (else download)")
-    sub.add_parser("render", help="render data/cvs/source/*.json to PDF + manifest")
+    ren = sub.add_parser("render", help="render data/cvs/source/*.json to PDF + manifest")
+    ren.add_argument("--missing", action="store_true", help="keep the PDFs that already exist")
     sub.add_parser("plan", help="print the 30-slot plan")
     args = parser.parse_args()
     if args.cmd == "generate":
@@ -544,7 +570,7 @@ def main() -> None:
     elif args.cmd == "import-dataset":
         import_dataset(args.jsonl)
     elif args.cmd == "render":
-        render()
+        render(args.missing)
     else:
         for s in plan():
             print(json.dumps(s.model_dump()))

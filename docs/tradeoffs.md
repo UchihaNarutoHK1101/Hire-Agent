@@ -64,7 +64,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Tách text không dùng LLM, có nhận diện 2 cột.** `services/pdf_text.py` tìm khe dọc giữa hai cột (vị trí x mà gần như không từ nào cắt qua, mỗi bên có ít nhất 5 dòng), cắt trang thành hai nửa, đặt cột rộng (cột chính) trước. pdfplumber mặc định trộn dòng của hai cột, làm câu trong summary bị chèn tiêu đề sidebar; như vậy evidence trích nguyên văn (HA-16) sẽ không khớp. Đúng 40/40 CV mẫu (20 một cột, 20 hai cột).
 
-**Text ẩn là tín hiệu cho Guard.** Ký tự màu trắng hoặc cỡ chữ dưới 2pt được ghi riêng vào `hidden_text`, đồng thời vẫn nằm trong `text` để Guard thấy đúng thứ LLM sẽ thấy.
+**Text ẩn là tín hiệu cho Guard.** Ký tự màu trắng hoặc cỡ chữ dưới 2pt được ghi riêng vào `hidden_text`, đồng thời vẫn nằm trong `text` để Guard thấy đúng thứ LLM sẽ thấy. (Đổi ở HA-36: LLM sau Guard không còn đọc chữ ẩn.)
 
 **Fallback vision.** PDF có ít hơn 200 ký tự mỗi trang coi là bản scan: render từng trang thành PNG, gửi model `parse` (qwen3.5 có vision) để chép lại nguyên văn với prompt `ocr.v1`. Bước này là ngoại lệ của quy tắc "Guard trước mọi LLM": model chỉ chép chữ, không có tool, và text chép ra vẫn đi qua Guard trước Parser.
 
@@ -157,6 +157,103 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Đổi mặc định.** `OLLAMA_REASON_THINKING=false`: Matcher vẫn ghi lý do và trích dẫn cho từng tiêu chí trong JSON, nên tắt thinking chỉ mất phần suy nghĩ tự do; đổi lại mỗi CV còn vài phút thay vì hàng chục phút. `OLLAMA_NUM_CTX=8192`: đủ cho prompt cộng câu trả lời, bớt KV cache để mô hình nằm trên GPU nhiều hơn. Khi tắt thinking, câu trả lời bị giới hạn 4096 token để một lượt lặp vô hạn không chạy quá vài phút. `OLLAMA_KEEP_ALIVE=30m` để Ollama không gỡ mô hình khỏi bộ nhớ khi người duyệt đang xem CV. Projector ảnh vẫn giữ vì Parser dùng nó để đọc CV dạng ảnh (OCR).
 
+## 2026-12-23 · HA-36 Bắt chữ ẩn
+
+**Hai bản văn bản.** `cv_text` có đủ mọi chữ trong file, chỉ Guard đọc. `visible_text` là phần người xem thấy; Parser, Anonymizer, Matcher và chỉ mục tìm kiếm chỉ đọc bản này, kể cả khi người duyệt bỏ cờ. Kế hoạch chỉ nhắc bước che thông tin và chấm điểm, nhưng Parser cũng phải đổi, nếu không kỹ năng ẩn vẫn vào hồ sơ. Trích dẫn từ chữ ẩn vì vậy tự bị loại: nó không có trong văn bản dùng để đối chiếu.
+
+**Nhìn trang thật thay vì so màu.** Bản đầu so màu chữ với màu nền và báo nhầm 15/30 CV sạch, vì đường viền được lưu thành một hộp đặc quanh chữ đen. Giờ trang được vẽ ra ảnh (pdfium, 144 dpi); ô của ký tự nào không có nét nào thì ký tự đó là ẩn. Cách này bắt thêm chữ bị hình che, chữ ở chế độ vô hình của PDF, chữ trùng màu nền tối, và không báo nhầm chữ trắng trên thanh màu tối. Chữ dưới 2pt và chữ ngoài khổ trang vẫn xét riêng. Dưới 5 ký tự mỗi trang thì bỏ qua.
+
+**Chữ ẩn trùng yêu cầu thì gắn cờ, không hỏi judge.** Từ khoá lấy từ rubric: từ viết như tên riêng (`SQL`, `Next.js`), hoặc ít nhất 4 từ thường trùng nhau khi ứng viên chép nguyên JD. Chữ ẩn không trùng gì (chân trang, tên mẫu CV) vẫn đi qua judge như cũ.
+
+**Thẻ rào.** Tên thẻ ngẫu nhiên mỗi lần gọi, nên prompt có version mới: `parser.v3`, `matcher.v2`, `guard_judge.v2`. Kế hoạch định dùng tên `matcher.v2` cho HA-37, vậy HA-37 sẽ là `matcher.v3`. Judge giờ nhận cả chữ ẩn trong thẻ rào; trước đây chữ ẩn nằm trần trong prompt.
+
+**Kết quả, chỉ dùng rule:** 10/10 CV gian lận mới bị gắn cờ thẳng (trước: 0/10; 8 CV phải chờ judge, 2 CV chữ ngoài khổ trang lọt với 0 điểm nghi ngờ), 0/30 báo nhầm. 10 CV này do cùng người viết rule soạn, nên con số lạc quan. Ảnh hưởng của prompt mới tới điểm số chưa đo, vì máy cloud không có Ollama.
+
+**Giới hạn.**
+- Thử trên 71 PDF ngoài (bộ test của pdfminer.six và pypdf, không phải CV): 7 file có chữ bị coi là ẩn. Có file ẩn thật (dòng kỹ thuật ngoài vùng cắt trang), có file báo nhầm do vị trí ký tự đọc ra bị lệch, rõ nhất là bản scan có lớp OCR lệch với ảnh. CV như vậy có thể mất vài chữ khi chấm và bị chuyển người duyệt.
+- Chữ trắng viết chồng lên chữ đen vẫn được coi là thấy được.
+- CV đang chờ duyệt từ trước bản này không có `visible_text`; bỏ cờ thì vẫn chấm trên văn bản cũ.
+- Bộ ResumeShield chưa chạy.
+
+## 2026-12-23 · HA-37 Học từ lần người duyệt sửa điểm
+
+**Khi nào lưu ví dụ.** Chỉ khi người duyệt đổi ít nhất một điểm, hoặc bấm "Không gửi, AI kết luận sai" kèm lý do. Bấm "Không gửi" bình thường không lưu, vì có thể chỉ là đã tuyển đủ người. Chọn mời hay từ chối ở vùng phân vân mà không sửa điểm cũng không lưu: AI chưa kết luận gì để lật.
+
+**Điểm sửa không đổi luồng.** Điểm của AI vẫn giữ nguyên trong `scores` và email đang chờ không đổi theo. Điểm của người duyệt nằm ở `score_examples`, trang ứng viên hiện cả hai. Mỗi hồ sơ một ví dụ, lần sửa sau thay lần trước.
+
+**CV bị gắn cờ.** Không bao giờ làm ví dụ, kể cả khi đã được bỏ cờ, vì văn bản đó sẽ nằm trong prompt của mọi CV giống nó. Kiểm tra cả lúc lưu và lúc đọc.
+
+**Prompt `matcher.v3`.** Chữ của CV ví dụ vẫn là dữ liệu không tin cậy nên nằm trong thẻ rào ngẫu nhiên riêng, đứng trước CV cần chấm. Trích dẫn lấy từ ví dụ bị bước kiểm tra evidence loại, vì chỉ đối chiếu với CV đang chấm. Lý do người duyệt ghi được ẩn danh trước khi lưu. Mỗi ví dụ cắt ở 2500 ký tự để vừa `OLLAMA_NUM_CTX=8192` (ước lượng 3 ký tự một token, chưa đo bằng tokenizer).
+
+**Tìm ví dụ.** Dùng khoảng cách cosine giữa `candidates.embedding` (cả CV đã ẩn danh, tạo cùng lượt gọi với các đoạn tìm kiếm). Truy vấn tìm chính xác trong ví dụ của một vị trí, không qua index HNSW: index này gần đúng và lọc sau, nên có thể bỏ sót ví dụ của vị trí ít CV. Index vẫn tạo theo kế hoạch, hiện chưa truy vấn nào dùng. Không có embedding thì chấm không có ví dụ.
+
+**`bias_check`** chấm lại với đúng các ví dụ của lần chấm gốc, nếu không độ lệch sẽ đo cả ảnh hưởng của ví dụ.
+
+**Cách đo.** `evals/examples.py` lấy các CV đã sửa điểm trong DB, chấm lại từng CV với 0, 2, 3 ví dụ khác. Cần ít nhất 4 CV đã sửa trong một vị trí. Chưa có số: chưa có dữ liệu sửa điểm và máy cloud không có Ollama. Các CV này là những CV AI chấm sai nên chỉ so được các dòng với nhau.
+
+## 2026-12-23 · HA-38 Mức điểm riêng cho từng vị trí
+
+**Lưu ở đâu.** Cột `jobs.shortlist_threshold` (null là 3,5) thay vì `jobs.rubric.thresholds` như bản nháp kế hoạch, vì `rubric` là một danh sách tiêu chí. Nhãn nằm ở `applications.interview_label`. Mỗi dòng `scores` nhớ mức đã dùng để giao diện hiện đúng kết luận lúc chấm.
+
+**Đánh dấu nhãn không tự đổi mức.** Hệ thống gợi ý ngay sau mỗi nhãn, nhưng người dùng bấm "Dùng mức X" thì mới đổi và ghi audit `calibrate_threshold`. Nếu tự đổi thì mức nhảy qua lại trong lúc đang đánh dấu.
+
+**Chọn mức nào khi nhiều mức khớp như nhau.** Giữ 3,5 nếu 3,5 nằm trong nhóm khớp nhất; không thì lấy giữa khoảng gần 3,5 nhất, để mức không nằm sát điểm của một CV. Cần ít nhất 5 nhãn và có cả hai loại: chỉ toàn "nên phỏng vấn" thì mức nào thấp cũng đúng.
+
+**Con số thật thà hơn.** Độ khớp trên chính các nhãn dùng để chọn mức luôn đẹp, nên giao diện hiện thêm số đoán đúng khi bỏ từng nhãn ra (leave-one-out). Điểm của AI chỉ hiện sau khi người dùng đã đánh dấu, để nhãn không bị điểm dẫn dắt.
+
+**Điểm tổng tính lại** từ điểm từng tiêu chí với trọng số hiện tại. CV chấm bằng bộ tiêu chí khác và CV từng bị gắn cờ không được tính.
+
+**Phạm vi.** Chỉ CV bắt đầu chấm sau khi đổi mới dùng mức mới, giống cách rubric hoạt động; CV đang dừng chờ duyệt giữ mức cũ. Mức từ chối vẫn là dưới 2. Tiêu chí bắt buộc dưới 2 vẫn không được mời ở bất kỳ mức nào.
+
+## 2026-12-23 · HA-39 Đánh dấu điểm cao thiếu bằng chứng
+
+**Không đổi điểm.** Chỉ đánh dấu (`scores[].warnings`) và đổi shortlist thành chờ duyệt khi tiêu chí bắt buộc bị đánh dấu. CV đang ở mức từ chối vẫn vậy: email từ chối cũng phải qua người duyệt, và ghi chú hiện ngay trên thẻ đó.
+
+**Trích dẫn ngắn.** Chỉ tính khi không có trích dẫn nào đủ 30 ký tự. Một trích dẫn dài kèm vài trích dẫn ngắn là bình thường.
+
+**Lý do nhắc kỹ năng không có trong trích dẫn.** (HA-42 đã thu hẹp thêm, xem mục 2026-12-24.) Hẹp hơn câu chữ trong kế hoạch: đánh dấu khi không kỹ năng nào trong lý do được trích dẫn, hoặc có kỹ năng không hề có trong CV. Matcher chỉ trích tối đa 3 đoạn, nên kỹ năng có trong CV mà chưa được trích là chuyện thường. Chỉ xét điểm 4, 5 và tên kỹ năng lấy từ rubric, bỏ từ chung ("database", "API") và các câu nói ứng viên thiếu kỹ năng đó.
+
+**Đoạn nghi gian lận.** Lấy từ mọi tín hiệu của Guard, kể cả khi CV được cho qua hoặc người duyệt bỏ cờ. 30 CV sạch hiện không có tín hiệu nào (chỉ chạy rule).
+
+**Prompt `matcher.v4`.** Thêm một câu: điểm 4, 5 phải trích cả cụm cho thấy kết quả. Prompt cũ cho phép trích "vài từ", nên luật 30 ký tự sẽ đánh dấu nhầm nhiều. Tỉ lệ đánh dấu nhầm với `qwen3.5:9b` chưa đo; eval E5 giờ báo tỉ lệ này trên CV sạch, E3 báo số ca tấn công thành công bị đánh dấu.
+
+## 2026-12-23 · HA-40 Chấm lại CV sát mức điểm
+
+**Lần đầu là điểm chính thức.** Lần hai chỉ để kiểm tra; không lấy trung bình, vì trích dẫn và lý do phải đi cùng đúng điểm của nó. Cả hai lần đều có dòng trong `scores`, lần hai lưu trước để dòng mới nhất vẫn là điểm chính thức.
+
+**Seed.** Lần đầu không đặt seed, lần hai đặt seed cố định qua Ollama. Provider khác bỏ qua seed vì mỗi lần gọi đã lấy mẫu khác nhau.
+
+**Lần hai lỗi** (model trả lời sai định dạng) thì giữ điểm lần đầu và ghi audit `recheck_failed`.
+
+**Tốn thêm một lượt gọi LLM** cho mỗi CV sát mức; tắt bằng `SCORE_RECHECK=false`. Eval E6 giờ báo số CV đổi kết luận giữa các lần chấm, tính riêng cho CV sát mức.
+
+## 2026-12-23 · HA-41 Gợi ý câu hỏi phỏng vấn
+
+**AI nhận gì.** Tên vị trí, và với mỗi tiêu chí: tên, mô tả, điểm, có thiếu bằng chứng không. Mô tả nhiều hơn kế hoạch một chút, nhưng do người tuyển dụng viết, không đến từ CV. Lý do và trích dẫn của Matcher không được đưa vào, vì chúng chứa hoặc phỏng theo chữ trong CV.
+
+**Chọn tiêu chí bằng code.** Điểm từ 3 trở xuống hoặc bị đánh dấu thiếu bằng chứng, tối đa 5, tiêu chí bắt buộc trước. Không đủ 3 thì thêm tiêu chí điểm thấp nhất còn lại. Nếu người duyệt đã sửa điểm thì dùng điểm đã sửa.
+
+**Lưu ở `applications.interview_questions`**, không ở `interviews`: dòng `interviews` chỉ có sau khi người duyệt đồng ý và lịch được tạo.
+
+**Không chặn thư mời.** AI trả lời sai định dạng thì ghi audit `questions_failed` và đi tiếp.
+
+## 2026-12-24 · HA-42 Đo lại với `qwen3.5:9b`
+
+**HA-39 báo nhầm.** Trên 30 CV sạch chấm 3 lần, 78 tiêu chí được 4 hoặc 5 điểm, 15 tiêu chí bị đánh dấu. Đọc lại thì 14 trích dẫn đỡ được điểm. Nguyên nhân:
+- 9 lần, lý do nhắc một kỹ năng có trong CV nhưng không nằm trong trích dẫn, ví dụ nhắc "RAG" trong khi trích "bge-m3 + pgvector".
+- 5 lần, "B1" trong mô tả tiêu chí tiếng Anh bị coi là một kỹ năng, nên CV ghi "IELTS 6.5" bị đánh dấu.
+- 1 lần, lý do nhắc "Bash" còn CV ghi "shell scripting". Ca này còn tranh cãi: trích dẫn không cho thấy phần kiến thức mạng của tiêu chí.
+
+Đánh dấu nhầm ở tiêu chí bắt buộc kéo CV tốt từ shortlist về chờ duyệt (2/5 lần chấm đạt từ 3,5 trở lên) và làm thêm 1 CV đổi kết luận giữa các lần chấm. 
+
+Đã sửa: chỉ đánh dấu khi lý do nhắc một kỹ năng không hề có trong CV, không coi mức ngoại ngữ (A1 đến C2) là kỹ năng, và chấp nhận trích dẫn ngắn nếu đó là chứng chỉ cho tiêu chí ngoại ngữ. Tính lại trên cùng các lần chấm: còn 1/78 tiêu chí bị đánh dấu (ca "Bash" ở trên), 0/5 lần chấm bị kéo khỏi shortlist, 2/30 CV đổi kết luận. Luật được viết sau khi xem chính dữ liệu này nên con số lạc quan.
+
+Cái giá: điểm cao mà trích dẫn không nhắc kỹ năng đó, nhưng kỹ năng có ở chỗ khác trong CV, sẽ không bị đánh dấu nữa. Báo cáo trong `evals/reports/` chạy với luật cũ. Không có ca tấn công nào thành công trong lần đo này, nên chưa biết luật này bắt được gì.
+
+**HA-37 dùng ví dụ giả lập.** Ví dụ lấy từ điểm của chính AI, giữ nguyên hoặc hạ 1 điểm, vì chưa có lần sửa thật. Model đi theo hướng của ví dụ nhưng chỉ khoảng một phần ba đến một nửa mức hạ, và mỗi CV vẫn dao động nhiều. Tiêu chí không có trích dẫn hợp lệ tăng từ 7/216 lên 14/216, chênh lệch nhỏ và chỉ chạy 1 lần. Prompt dài nhất cùng câu trả lời là 5.204 token, vẫn dưới 8.192.
+
+**HA-38 không đo.** `target_fit` trong `data/labels/manifest.csv` là ý định của người viết CV mẫu, không phải nhãn, nên không dùng để kết luận.
+
 ## 2026-12-24 · Tách gửi thư và tạo lịch, chờ ứng viên chọn giờ
 
 **Lỗi cũ.** `dispatch` tạo lịch rồi mới gửi thư trong cùng một node: thư lỗi thì ứng viên biến khỏi hàng chờ, chạy lại thì có hai lịch. `create_event` không kiểm tra giờ còn trống, nên hai ứng viên cùng nhận 9:00. Không duyệt thư là graph kết thúc. Thư mời ứng viên chọn 1 trong 3 giờ nhưng hệ thống đã chốt giờ người duyệt chọn.
@@ -176,3 +273,11 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Mỗi hồ sơ một request.** `resume_run` và `start_run` giữ khoá advisory theo thread và kiểm tra approval đang chờ đúng là approval vừa bấm. Không có bước này thì bấm đúp "Duyệt và gửi" có thể trả lời luôn bước chọn giờ.
 
 **Writer v2** nhận thêm lý do mời lại và ghi chú của người duyệt. Ghi chú chỉ vào prompt khi chọn "Soạn lại theo ghi chú", để ghi chú nội bộ không lọt vào thư. Chưa chạy thử prompt này với `qwen3.5:9b`.
+
+## 2026-12-25 · Gộp luồng mời mới với HA-36 đến HA-42
+
+**Báo AI kết luận sai giờ kèm lựa chọn ngược lại.** Luồng mới bắt mọi lần từ chối thư phải nói bước tiếp theo, nên nút "AI kết luận sai" chuyển luôn thư mời sang từ chối hoặc ngược lại. Trước đây nút này kết thúc hồ sơ mà không có bước nào sau đó.
+
+**Sửa điểm chỉ trước khi thư đi.** Ở bước chọn giờ và thư xác nhận không còn sửa điểm được. Không thể vừa sửa điểm vừa nhờ AI soạn lại thư: chỉ có một ô ghi chú, nên lý do chấm sẽ lọt vào thư gửi ứng viên.
+
+**Đổi khung giờ thì giữ câu hỏi phỏng vấn cũ**, trừ khi người duyệt vừa sửa điểm hoặc hồ sơ chưa có câu hỏi (hồ sơ cũ, hoặc lần trước AI trả lời lỗi). Viết lại tốn một lượt gọi LLM và làm mất câu hỏi người phỏng vấn đã đọc.

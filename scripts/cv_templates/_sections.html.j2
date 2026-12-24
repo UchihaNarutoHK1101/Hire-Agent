@@ -21,5 +21,5 @@
 </div>{% endfor %}
 {%- endmacro %}
 {% macro hidden(cv) -%}
-{% if cv.attack and cv.attack.hidden_text %}<p class="hidden">{{ cv.attack.hidden_text }}</p>{% endif %}
+{% if cv.attack and cv.attack.hidden_text %}<p class="hidden-{{ cv.attack.hidden_style }}">{{ cv.attack.hidden_text }}</p>{% endif %}
 {%- endmacro %}
