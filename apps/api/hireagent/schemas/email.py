@@ -11,6 +11,10 @@ class Slot(BaseModel):
     end: datetime
 
 
+class SlotTakenError(RuntimeError):
+    """The slot was free when it was offered, and is not any more."""
+
+
 class EmailDraft(BaseModel):
     kind: Literal["invite", "reject", "follow_up"]
     to: str | None

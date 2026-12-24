@@ -14,7 +14,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from hireagent.config import settings
-from hireagent.schemas.email import Slot
+from hireagent.schemas.email import Slot, SlotTakenError
 
 
 class McpToolError(RuntimeError):
@@ -77,4 +77,6 @@ class McpOutbox:
                 "approval_id": approval_id,
             },
         )
+        if out["status"] == "slot_taken":
+            raise SlotTakenError(slot.start.isoformat())
         return str(out["event_id"])

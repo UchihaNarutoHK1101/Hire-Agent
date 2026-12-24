@@ -5,12 +5,19 @@
     match --shortlist-> scheduler -> writer_invite -> prepare_approval
           \\--reject---> writer_reject ------------> prepare_approval
           \\--review-------------------------------> prepare_approval
-    prepare_approval -> approval (interrupt) -> dispatch | back to parse/scheduler/writer | END
+    prepare_approval -> approval (interrupt) -> send_email | back to parse/scheduler/writer | END
+    send_email --invite sent--> prepare_reply -> await_reply (interrupt) -> create_event
+               \\--failed--> prepare_approval                          \\-> scheduler | END
+    create_event --booked--> writer_confirmation -> prepare_approval (send or skip) -> END
+                 \\--slot taken--> scheduler, --failed--> prepare_reply
 
-No email is sent and no event is created before a person approves it at `approval`.
+No email is sent before a person approves it at `approval`, and no event is created before the
+candidate's choice is entered at `await_reply`. Sending and booking are separate nodes, so one
+can fail and be repeated without the other.
 Every scored CV passes `bias_check` between `match` and the routing above.
 """
 
+import logging
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -18,7 +25,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from hireagent.config import settings
@@ -30,16 +37,22 @@ from hireagent.graph.nodes.guard import guard_cv
 from hireagent.graph.nodes.matcher import match_cv
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
 from hireagent.graph.nodes.scheduler import scheduler_node
-from hireagent.graph.nodes.writer import write_email
+from hireagent.graph.nodes.writer import write_confirmation, write_email
 from hireagent.graph.state import ScreeningState
 from hireagent.llm import LLMOutputError
 from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
+from hireagent.schemas.email import SlotTakenError
 from hireagent.services.audit import file_sha256
 from hireagent.services.embeddings import EmbeddingError
 from hireagent.services.pdf_text import ExtractedText
 
 if TYPE_CHECKING:
     from langgraph.checkpoint.postgres import PostgresSaver
+
+log = logging.getLogger(__name__)
+
+SLOT_TAKEN = "The slot the candidate picked was taken by someone else in the meantime; apologise."
+NO_SLOT_SUITED = "None of the slots in the earlier invitation suited the candidate."
 
 
 def extract_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
@@ -171,49 +184,99 @@ def bias_check_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
 
 
 def apply_decision(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    """Turn a reviewer's choice on review_* actions into the next route. Dismissing a flagged
-    CV (status rejected) ends it as rejected without drafting any email."""
+    """Turn a reviewer's choice into what the next nodes need. Dismissing a flagged CV and
+    closing an application end it as rejected without any email."""
     decision = state.get("decision") or {}
     choice = decision.get("choice")
     action = state.get("action_type")
-    if action == "review_flagged" and decision.get("status") == "rejected":
+    refused = decision.get("status") == "rejected"
+    dismissed = action == "review_flagged" and refused
+    if dismissed or (refused and choice == "close"):
         deps.store.set_stage(state["application_id"], "rejected")
         deps.store.audit(
             f"user:{decision.get('reviewer', 'unknown')}",
-            "dismiss_flagged",
+            "dismiss_flagged" if dismissed else "close_application",
             state["application_id"],
             {"email": None},
         )
-        return {"outcome": "dismissed"}
-    if action in ("review_flagged", "review_score") and choice:
-        return {"route": {"clear": None, "shortlist": "shortlist", "reject": "reject"}[choice]}
+        return {"outcome": "dismissed" if dismissed else "closed"}
+    if choice == "skip":
+        return {"outcome": "scheduled"}
+    if choice == "rewrite":
+        return {"feedback": decision.get("comment")}
+    if choice == "new_slots":
+        # Before the first invitation goes out there is nothing to explain to the candidate.
+        return {"situation": NO_SLOT_SUITED} if action == "confirm_slot" else {}
+    if choice == "clear":
+        return {"route": None}
+    if choice == "shortlist" or choice == "reject":
+        if choice == "shortlist":
+            deps.store.set_stage(state["application_id"], "shortlisted")
+        return {"route": choice}
     return {}
 
 
-def dispatch_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
-    """Runs only after approval. The outbox (MCP tools) checks the approval again."""
-    decision = state["decision"]
-    draft_id, approval_id = state["draft_id"], state["approval_id"]
-    if decision.get("status") == "edited" and (decision.get("subject") or decision.get("body")):
-        draft = state["draft"]
-        deps.store.update_draft(
-            draft_id, decision.get("subject", draft["subject"]), decision.get("body", draft["body"])
-        )
-    app_id = state["application_id"]
-    if state["action_type"] == "send_invite":
-        slots = state.get("slots") or []
-        index = decision.get("slot_index", 0)
-        if slots:
-            slot = Slot.model_validate(slots[min(max(index, 0), len(slots) - 1)])
-            event_id = deps.outbox.create_event(app_id, slot, approval_id)
-            deps.store.audit("agent:dispatch", "create_event", app_id, {"event_id": event_id})
-        stage = "scheduled"
-    else:
-        stage = "rejected"
-    message_id = deps.outbox.send_email(draft_id, approval_id)
+def _reason(exc: BaseException) -> str:
+    """The MCP client wraps what went wrong in exception groups."""
+    while isinstance(exc, BaseExceptionGroup):
+        exc = exc.exceptions[0]
+    return f"{type(exc).__name__}: {exc}"[:300]
+
+
+def send_email_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+    """Runs only after approval. The outbox (MCP tools) checks the approval again. When the
+    email cannot be sent, the draft goes back to the approval queue with the reason."""
+    decision, draft = state["decision"], state["draft"]
+    app_id, draft_id, action = state["application_id"], state["draft_id"], state["action_type"]
+    if decision.get("status") == "edited":
+        draft = {
+            **draft,
+            "subject": decision.get("subject", draft["subject"]),
+            "body": decision.get("body", draft["body"]),
+        }
+        deps.store.update_draft(draft_id, draft["subject"], draft["body"])
+    try:
+        message_id = deps.outbox.send_email(draft_id, state["approval_id"])
+    except Exception as exc:
+        log.exception("send_email failed for application %s", app_id)
+        deps.store.audit("agent:dispatch", "send_email_failed", app_id, {"error": _reason(exc)})
+        return {
+            "draft": draft,
+            "outcome": "send_failed",
+            "notice": f"Gửi thư chưa được, duyệt lại để gửi lần nữa. Lỗi: {_reason(exc)}",
+        }
     deps.store.audit("agent:dispatch", "send_email", app_id, {"message_id": message_id})
-    deps.store.set_stage(app_id, stage)
-    return {"outcome": f"sent_{state['action_type'].removeprefix('send_')}"}
+    if action == "send_reject":
+        deps.store.set_stage(app_id, "rejected")
+    return {"draft": draft, "outcome": f"sent_{action.removeprefix('send_')}"}
+
+
+def create_event_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+    """Book the slot the candidate picked. A slot someone else has by now sends the candidate
+    back for new ones; any other failure goes back to the queue with the reason."""
+    app_id = state["application_id"]
+    slot = Slot.model_validate(state["slots"][state["decision"]["slot_index"]])
+    try:
+        event_id = deps.outbox.create_event(app_id, slot, state["approval_id"])
+    except SlotTakenError:
+        deps.store.audit("agent:dispatch", "slot_taken", app_id, {"start": slot.start.isoformat()})
+        return {
+            "outcome": "slot_taken",
+            "situation": SLOT_TAKEN,
+            "notice": "Khung giờ ứng viên chọn vừa có người khác đặt. Thư này mời ứng viên chọn "
+            "giờ mới.",
+        }
+    except Exception as exc:
+        log.exception("create_event failed for application %s", app_id)
+        deps.store.audit("agent:dispatch", "create_event_failed", app_id, {"error": _reason(exc)})
+        return {
+            "outcome": "booking_failed",
+            "notice": f"Tạo lịch chưa được, xác nhận lại để thử lần nữa. Lỗi: {_reason(exc)}",
+        }
+    deps.store.audit("agent:dispatch", "create_event", app_id, {"event_id": event_id})
+    deps.store.set_stage(app_id, "scheduled")
+    # Only the booked slot from here on, for the confirmation email.
+    return {"outcome": "scheduled", "slots": [slot.model_dump(mode="json")]}
 
 
 # Routing functions.
@@ -234,17 +297,39 @@ def after_match(state: ScreeningState) -> Literal["scheduler", "writer_reject", 
 
 def after_approval(
     state: ScreeningState,
-) -> Literal["dispatch", "parse", "scheduler", "writer_reject", "__end__"]:
+) -> Literal[
+    "send_email", "create_event", "parse", "scheduler", "writer_invite", "writer_reject", "__end__"
+]:
     decision = state.get("decision") or {}
-    action = state.get("action_type")
-    if action in ("send_invite", "send_reject"):
-        return "dispatch" if decision.get("status") in ("approved", "edited") else "__end__"
-    choice = decision.get("choice")
-    if decision.get("status") == "rejected" or choice is None:
+    action, choice = state.get("action_type"), decision.get("choice")
+    refused = decision.get("status") == "rejected"
+    if not refused and action in ("send_invite", "send_reject", "send_confirmation"):
+        return "send_email"
+    if not refused and action == "confirm_slot":
+        return "create_event"
+    if action == "review_flagged" and refused:
         return "__end__"
-    if action == "review_flagged" and choice == "clear":
+    if choice == "clear":
         return "parse"
-    return "scheduler" if choice == "shortlist" else "writer_reject"
+    if choice == "rewrite":
+        return "writer_invite" if action == "send_invite" else "writer_reject"
+    if choice in ("shortlist", "new_slots"):
+        return "scheduler"
+    return "writer_reject" if choice == "reject" else "__end__"
+
+
+def after_send(state: ScreeningState) -> Literal["prepare_approval", "prepare_reply", "__end__"]:
+    if state["outcome"] == "send_failed":
+        return "prepare_approval"
+    return "prepare_reply" if state["outcome"] == "sent_invite" else "__end__"
+
+
+def after_booking(
+    state: ScreeningState,
+) -> Literal["scheduler", "prepare_reply", "writer_confirmation"]:
+    if state["outcome"] == "slot_taken":
+        return "scheduler"
+    return "prepare_reply" if state["outcome"] == "booking_failed" else "writer_confirmation"
 
 
 def build_graph(
@@ -264,7 +349,11 @@ def build_graph(
     g.add_node("prepare_approval", partial(prepare_approval, deps=deps))
     g.add_node("approval", partial(approval_node, deps=deps))
     g.add_node("apply_decision", partial(apply_decision, deps=deps))
-    g.add_node("dispatch", partial(dispatch_node, deps=deps))
+    g.add_node("send_email", partial(send_email_node, deps=deps))
+    g.add_node("prepare_reply", partial(prepare_approval, deps=deps, action="confirm_slot"))
+    g.add_node("await_reply", partial(approval_node, deps=deps))
+    g.add_node("create_event", partial(create_event_node, deps=deps))
+    g.add_node("writer_confirmation", partial(write_confirmation, deps=deps))
 
     g.add_edge(START, "extract")
     g.add_edge("extract", "guard")
@@ -282,7 +371,13 @@ def build_graph(
     g.add_edge("prepare_approval", "approval")
     g.add_edge("approval", "apply_decision")
     g.add_conditional_edges("apply_decision", after_approval)
-    g.add_edge("dispatch", END)
+
+    # An invitation that went out waits for the candidate, who may take days to answer.
+    g.add_conditional_edges("send_email", after_send)
+    g.add_edge("prepare_reply", "await_reply")
+    g.add_edge("await_reply", "apply_decision")
+    g.add_conditional_edges("create_event", after_booking)
+    g.add_edge("writer_confirmation", "prepare_approval")
     return g.compile(checkpointer=checkpointer)
 
 

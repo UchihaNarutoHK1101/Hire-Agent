@@ -6,12 +6,15 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from mcp.server.fastmcp import FastMCP
-from sqlalchemy import Connection, insert, select, update
+from sqlalchemy import Connection, func, insert, select, update
 
 from hireagent_mcp.approvals import ApprovalError, require_approval
 from hireagent_mcp.audit import audit
 from hireagent_mcp.db import applications, candidates, interviews, jobs
 from hireagent_mcp.tools import ToolContext
+
+# One booking at a time: two bookings checking the same free slot at once would both take it.
+_BOOKING_LOCK = 0x4A1E_B00C
 
 
 def _overlaps(a0: datetime, a1: datetime, busy: list[tuple[datetime, datetime]]) -> bool:
@@ -63,8 +66,51 @@ def create_event(
     end: str,
     approval_id: str,
 ) -> dict[str, Any]:
-    require_approval(conn, approval_id, application_id, ("send_invite",))
+    """Book the slot the candidate picked: `{"status": "booked", ...}`, or
+    `{"status": "slot_taken"}` when someone else has it by now.
+
+    Safe to call again: the same slot for the same application returns the booking it already
+    has, and another slot replaces it, so an application never holds two interviews.
+    """
+    approval = require_approval(conn, approval_id, application_id, ("confirm_slot",))
+    start_at, end_at = datetime.fromisoformat(start), datetime.fromisoformat(end)
+    offered = (approval.get("payload") or {}).get("slots") or []
+    if (start_at, end_at) not in [
+        (datetime.fromisoformat(s["start"]), datetime.fromisoformat(s["end"])) for s in offered
+    ]:
+        raise ApprovalError("slot is not one of those offered to the candidate")
+
+    conn.execute(select(func.pg_advisory_xact_lock(_BOOKING_LOCK)))
     app_id = uuid.UUID(application_id)
+    active = (
+        conn.execute(
+            select(interviews).where(
+                interviews.c.status != "cancelled",
+                (interviews.c.application_id == app_id)
+                | ((interviews.c.start_at < end_at) & (interviews.c.end_at > start_at)),
+            )
+        )
+        .mappings()
+        .all()
+    )
+    own = [r for r in active if r["application_id"] == app_id]
+    for r in own:
+        if (r["start_at"], r["end_at"]) == (start_at, end_at):
+            return {
+                "status": "booked",
+                "interview_id": str(r["id"]),
+                "event_id": r["calendar_event_id"],
+            }
+    if len(own) < len(active) or _overlaps(start_at, end_at, ctx.calendar.busy(start_at, end_at)):
+        audit(
+            conn,
+            "create_event_slot_taken",
+            "application",
+            application_id,
+            {"start": start, "end": end, "approval_id": approval_id},
+        )
+        return {"status": "slot_taken"}
+
     info = (
         conn.execute(
             select(jobs.c.title, candidates.c.email)
@@ -76,7 +122,6 @@ def create_event(
         .mappings()
         .one()
     )
-    start_at, end_at = datetime.fromisoformat(start), datetime.fromisoformat(end)
     event_id = ctx.calendar.create_event(
         f"Phỏng vấn: {info['title']}", start_at, end_at, info["email"]
     )
@@ -98,7 +143,9 @@ def create_event(
         str(interview_id),
         {"application_id": application_id, "event_id": event_id, "approval_id": approval_id},
     )
-    return {"interview_id": str(interview_id), "event_id": event_id}
+    for r in own:
+        cancel_event(conn, ctx, str(r["id"]))
+    return {"status": "booked", "interview_id": str(interview_id), "event_id": event_id}
 
 
 def cancel_event(conn: Connection, ctx: ToolContext, interview_id: str) -> dict[str, Any]:
@@ -125,8 +172,9 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
 
     @mcp.tool(name="create_event")
     def _create(application_id: str, start: str, end: str, approval_id: str) -> dict[str, Any]:
-        """Book an interview. Refused unless approval_id is an approved send_invite for this
-        application."""
+        """Book the slot a candidate picked. Refused unless approval_id is an approved
+        confirm_slot for this application that lists the slot. Returns status booked, or
+        slot_taken when the time is no longer free."""
         try:
             with ctx.engine.begin() as conn:
                 return create_event(conn, ctx, application_id, start, end, approval_id)

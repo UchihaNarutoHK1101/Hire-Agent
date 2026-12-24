@@ -149,10 +149,30 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Loại CV nghi tấn công.** "Loại, không gửi email" chuyển CV sang stage rejected, ghi audit `dismiss_flagged`, không soạn thư. Không còn nút "Huỷ" ở review_score (trước đây chỉ kết thúc run và để CV kẹt ở "Đã chấm").
 
-**CV kẹt sau khi duyệt.** Nếu người duyệt đã chọn ở review_* mà các bước sau lỗi, CV được tính là "chưa chấm xong" (không còn approval chờ, chưa tới approval send_*), và "Chấm N CV" chạy tiếp từ node hỏng. Run đã qua approval send_* không bao giờ tự chạy lại, vì bước đó gửi email và tạo lịch.
+**CV kẹt sau khi duyệt.** Nếu người duyệt đã chọn ở review_* mà các bước sau lỗi, CV được tính là "chưa chấm xong" (không còn approval chờ, chưa tới approval send_*), và "Chấm N CV" chạy tiếp từ node hỏng. Run đã qua approval send_* không bao giờ tự chạy lại, vì bước đó gửi email và tạo lịch (đã đổi ngày 24/12, xem mục cuối).
 
 ## 2026-12-21 · Chấm CV chậm trên RTX 4060
 
 **Đo trên máy thật.** Log Ollama: mỗi lượt gọi sinh khoảng 21,5 token/giây, đọc prompt trên 1000 token/giây. Prompt Parser khoảng 950 token, prompt Matcher khoảng 1250 token. Lượt Parser trả lời 787 token trong 50 giây. Lượt Matcher (thinking bật) sinh đúng 8192 token, giới hạn `num_predict`, mất 6 phút 20 giây rồi bị gọi lại. `LLM_TIMEOUT_S` không chặn được vì Ollama trả lời dạng stream. Mô hình chỉ có 30/33 lớp trên GPU (17% CPU), vì projector ảnh của qwen3.5 chiếm khoảng 1,15 GB VRAM.
 
 **Đổi mặc định.** `OLLAMA_REASON_THINKING=false`: Matcher vẫn ghi lý do và trích dẫn cho từng tiêu chí trong JSON, nên tắt thinking chỉ mất phần suy nghĩ tự do; đổi lại mỗi CV còn vài phút thay vì hàng chục phút. `OLLAMA_NUM_CTX=8192`: đủ cho prompt cộng câu trả lời, bớt KV cache để mô hình nằm trên GPU nhiều hơn. Khi tắt thinking, câu trả lời bị giới hạn 4096 token để một lượt lặp vô hạn không chạy quá vài phút. `OLLAMA_KEEP_ALIVE=30m` để Ollama không gỡ mô hình khỏi bộ nhớ khi người duyệt đang xem CV. Projector ảnh vẫn giữ vì Parser dùng nó để đọc CV dạng ảnh (OCR).
+
+## 2026-12-24 · Tách gửi thư và tạo lịch, chờ ứng viên chọn giờ
+
+**Lỗi cũ.** `dispatch` tạo lịch rồi mới gửi thư trong cùng một node: thư lỗi thì ứng viên biến khỏi hàng chờ, chạy lại thì có hai lịch. `create_event` không kiểm tra giờ còn trống, nên hai ứng viên cùng nhận 9:00. Không duyệt thư là graph kết thúc. Thư mời ứng viên chọn 1 trong 3 giờ nhưng hệ thống đã chốt giờ người duyệt chọn.
+
+**Thứ tự mới.** Duyệt thư → `send_email` → dừng ở `await_reply` → `create_event`. Lịch chỉ có sau khi ứng viên trả lời.
+
+**Người tuyển dụng nhập câu trả lời.** Ứng viên trả lời qua email như cũ, người tuyển dụng chọn giờ đó trong hàng chờ duyệt. Chưa đọc hộp thư tự động và chưa có trang cho ứng viên tự chọn: cả hai cần quyền đọc Gmail hoặc một trang công khai có xác thực. Bước này là một dòng `approvals` loại `confirm_slot`, dùng lại API và hàng chờ có sẵn, nên không cần migration.
+
+**Thư xác nhận theo mẫu, không dùng LLM.** Tạo lịch xong, hệ thống soạn thư ghi đúng giờ đã đặt (`email_drafts.kind = follow_up`) và đưa vào hàng chờ, loại approval `send_confirmation`. Dùng mẫu để giờ không thể sai và để không kẹt khi Ollama tắt. Người duyệt sửa được, hoặc bỏ qua thư mà vẫn giữ lịch. Thư chưa ghi địa điểm hay link họp vì hệ thống không có dữ liệu đó.
+
+**Approval nào cho phép việc nào.** `create_event` chỉ nhận approval `confirm_slot`, và giờ phải nằm trong các giờ đã mời. Duyệt thư mời không còn cho phép tạo lịch.
+
+**Chặn trùng ở MCP server, không giữ chỗ khi mời.** `create_event` lấy một khoá advisory của Postgres, kiểm tra bảng `interviews` và lịch Google rồi mới tạo. Ràng buộc `EXCLUDE` trong DB chặt hơn nhưng migration sẽ hỏng trên DB đã có lịch trùng, và mọi lịch đều đi qua tool này. Hai ứng viên vẫn có thể được mời cùng giờ: mỗi ngày chỉ có 4 khung, giữ 3 khung cho mỗi người chưa trả lời thì hết lịch rất nhanh. Người chọn sau được mời giờ khác bằng thư mới, cũng phải duyệt.
+
+**Gọi lại không làm hai lần.** `send_draft` tìm trong `audit_logs` xem bản nháp đã gửi chưa và trả lại kết quả cũ. `create_event` trả lại lịch đang có nếu cùng giờ, hoặc thay lịch cũ nếu khác giờ. Nhờ vậy "Chấm N CV" giờ chạy tiếp được cả hồ sơ dừng sau bước duyệt thư, gồm hồ sơ kẹt từ bản cũ (soạn thư mới, chờ duyệt lại). Còn một khe nhỏ: Google tạo lịch xong mà DB không ghi được thì lịch đó phải xoá tay.
+
+**Mỗi hồ sơ một request.** `resume_run` và `start_run` giữ khoá advisory theo thread và kiểm tra approval đang chờ đúng là approval vừa bấm. Không có bước này thì bấm đúp "Duyệt và gửi" có thể trả lời luôn bước chọn giờ.
+
+**Writer v2** nhận thêm lý do mời lại và ghi chú của người duyệt. Ghi chú chỉ vào prompt khi chọn "Soạn lại theo ghi chú", để ghi chú nội bộ không lọt vào thư. Chưa chạy thử prompt này với `qwen3.5:9b`.

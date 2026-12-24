@@ -102,7 +102,7 @@ def resume(graph: Any, thread: str, decision: dict[str, Any]) -> dict[str, Any]:
     return dict(graph.invoke(Command(resume=decision), {"configurable": {"thread_id": thread}}))
 
 
-def test_shortlist_stops_for_approval_then_sends_invite() -> None:
+def test_shortlist_invites_then_waits_for_the_candidate_to_pick() -> None:
     graph, deps, fake = make([5, 4, 4, 4])
     out = start(graph, "cv-ai-01", "t1")
     assert "__interrupt__" in out
@@ -112,13 +112,27 @@ def test_shortlist_stops_for_approval_then_sends_invite() -> None:
     outbox = deps.outbox
     assert isinstance(outbox, MemoryOutbox) and outbox.sent == []  # nothing before approval
 
-    out = resume(graph, "t1", {"status": "approved", "reviewer": "kien", "slot_index": 1})
-    assert out["outcome"] == "sent_invite"
-    assert [s["type"] for s in outbox.sent] == ["event", "email"]
-    assert outbox.sent[0]["start"] == out["slots"][1]["start"]
+    out = resume(graph, "t1", {"status": "approved", "reviewer": "kien"})
+    # The email offers three slots, so nothing is booked until the candidate has answered.
+    assert "__interrupt__" in out
+    assert out["outcome"] == "sent_invite" and out["action_type"] == "confirm_slot"
+    assert [s["type"] for s in outbox.sent] == ["email"]
     store = deps.store
     assert isinstance(store, MemoryStore)
-    assert store.stages["app-t1"] == ["parsed", "scored", "shortlisted", "scheduled"]
+    assert store.stages["app-t1"] == ["parsed", "scored", "shortlisted"]
+
+    picked = out["slots"][1]["start"]
+    out = resume(graph, "t1", {"status": "approved", "reviewer": "kien", "slot_index": 1})
+    assert out["outcome"] == "scheduled" and out["action_type"] == "send_confirmation"
+    assert [s["type"] for s in outbox.sent] == ["email", "event"]
+    assert [s["start"] for s in out["slots"]] == [outbox.sent[1]["start"]] == [picked]
+    assert store.stages["app-t1"][-1] == "scheduled"
+
+    # The confirmation is one more email, so it waits for a person as well.
+    out = resume(graph, "t1", {"status": "approved", "reviewer": "kien"})
+    assert "__interrupt__" not in out and out["outcome"] == "sent_confirmation"
+    assert [s["type"] for s in outbox.sent] == ["email", "event", "email"]
+    assert store.stages["app-t1"][-1] == "scheduled"
     assert store.approvals[out["approval_id"]]["status"] == "approved"
 
 
@@ -145,13 +159,14 @@ def test_matcher_prompt_has_no_pii() -> None:
     assert "[CANDIDATE]" in prompt
 
 
-def test_low_score_goes_to_writer_reject_and_reviewer_can_refuse_sending() -> None:
+def test_low_score_goes_to_writer_reject_and_can_be_closed_without_email() -> None:
     graph, deps, _ = make([0, 1, 1, 0])
     out = start(graph, "cv-ai-01", "t2")
     assert out["route"] == "reject" and out["action_type"] == "send_reject"
     assert out["draft"]["kind"] == "reject"
-    out = resume(graph, "t2", {"status": "rejected", "reviewer": "kien"})
-    assert "outcome" not in out
+    out = resume(graph, "t2", {"status": "rejected", "reviewer": "kien", "choice": "close"})
+    assert out["outcome"] == "closed" and "__interrupt__" not in out
+    assert isinstance(deps.store, MemoryStore) and deps.store.stages["app-t2"][-1] == "rejected"
     assert isinstance(deps.outbox, MemoryOutbox) and deps.outbox.sent == []
 
 
