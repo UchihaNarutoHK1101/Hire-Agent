@@ -24,7 +24,7 @@ const STATUS_LABEL: Record<string, string> = {
   pending: "chờ duyệt",
   approved: "đã duyệt",
   edited: "đã sửa và duyệt",
-  rejected: "đã huỷ",
+  rejected: "không duyệt",
 };
 
 export function ApplicationView({ params }: { params: Promise<{ id: string }> }) {

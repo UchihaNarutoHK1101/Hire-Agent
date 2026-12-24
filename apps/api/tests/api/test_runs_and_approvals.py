@@ -94,12 +94,11 @@ def test_approve_via_api_resumes_graph_and_sends(env: dict[str, Any]) -> None:
             "status": "edited",
             "reviewer": "kien",
             "body": "Mời bạn phỏng vấn.",
-            "slot_index": 2,
         },
     )
     assert r.status_code == 200, r.text
-    assert r.json()["outcome"] == "sent_invite"
-    assert [x["type"] for x in env["outbox"].sent] == ["event", "email"]
+    assert r.json()["outcome"] == "sent_invite" and r.json()["next_action"] == "confirm_slot"
+    assert [x["type"] for x in env["outbox"].sent] == ["email"]
 
     again = client.post(
         f"/approvals/{approval_id}/decision", json={"status": "approved", "reviewer": "kien"}
@@ -108,6 +107,84 @@ def test_approve_via_api_resumes_graph_and_sends(env: dict[str, Any]) -> None:
     with env["sessions"]() as s:
         a = s.get(Approval, uuid.UUID(approval_id))
         assert a is not None and a.status.value == "edited" and a.reviewer == "kien"
+
+
+def queued(client: TestClient, application_id: str) -> dict[str, Any]:
+    (row,) = [a for a in client.get("/approvals").json() if a["application_id"] == application_id]
+    return dict(row)
+
+
+def test_candidate_reply_books_the_slot_and_refusals_need_a_next_step(env: dict[str, Any]) -> None:
+    from hireagent.worker import screen_cv_sync
+
+    app_id = screen_cv_sync(env["job_id"], str(DATA / "cv-ai-01.pdf"))["application_id"]
+    client = TestClient(app)
+
+    def decide(**body: Any) -> Any:
+        url = f"/approvals/{queued(client, app_id)['id']}/decision"
+        return client.post(url, json={"reviewer": "kien", **body})
+
+    assert decide(status="rejected").status_code == 422
+    assert decide(status="rejected", choice="rewrite").status_code == 422  # no note
+    assert decide(status="rejected", choice="new_slots").json()["next_action"] == "send_invite"
+    assert decide(status="approved").json()["next_action"] == "confirm_slot"
+    rows = client.get(f"/jobs/{env['job_id']}/applications").json()
+    assert (rows[0]["stage"], rows[0]["pending_action"]) == ("shortlisted", "confirm_slot")
+    assert decide(status="approved").status_code == 422  # which slot?
+    assert decide(status="approved", slot_index=3).status_code == 422
+    assert decide(status="approved", slot_index=1).json()["outcome"] == "scheduled"
+    assert [x["type"] for x in env["outbox"].sent] == ["email", "event"]
+    rows = client.get(f"/jobs/{env['job_id']}/applications").json()
+    assert (rows[0]["stage"], rows[0]["pending_action"]) == ("scheduled", "send_confirmation")
+    assert decide(status="rejected").status_code == 422
+    assert decide(status="approved").json()["outcome"] == "sent_confirmation"
+    assert [a for a in client.get("/approvals").json() if a["application_id"] == app_id] == []
+
+
+def test_double_click_does_not_answer_the_next_approval(env: dict[str, Any]) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from hireagent.graph.runtime import RunConflictError, resume_run
+    from hireagent.worker import screen_cv_sync
+
+    app_id = screen_cv_sync(env["job_id"], str(DATA / "cv-ai-01.pdf"))["application_id"]
+    client = TestClient(app)
+    first = queued(client, app_id)
+    url = f"/approvals/{first['id']}/decision"
+    body = {"status": "approved", "reviewer": "kien"}
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda _: client.post(url, json=body).status_code, range(4)))
+    assert sorted(codes) == [200, 409, 409, 409]
+    assert [x["type"] for x in env["outbox"].sent] == ["email"]
+    assert queued(client, app_id)["action_type"] == "confirm_slot"
+    with pytest.raises(RunConflictError):  # a click that passed the status check too early
+        resume_run(app_id, first["id"], {"status": "approved", "reviewer": "kien"})
+
+
+def test_failure_after_an_approved_email_can_be_continued(env: dict[str, Any]) -> None:
+    """The slot is taken, and the LLM is gone when the new invitation has to be written."""
+    from hireagent.schemas.email import Slot
+    from hireagent.worker import pending_applications, screen_cv_sync, screen_existing_sync
+
+    app_id = screen_cv_sync(env["job_id"], str(DATA / "cv-ai-01.pdf"))["application_id"]
+    client = TestClient(app, raise_server_exceptions=False)
+
+    def decide(**body: Any) -> Any:
+        url = f"/approvals/{queued(client, app_id)['id']}/decision"
+        return client.post(url, json={"status": "approved", "reviewer": "kien", **body})
+
+    decide()
+    slot = queued(client, app_id)["payload"]["slots"][0]
+    env["outbox"].booked["someone else"] = Slot.model_validate(slot)
+    answer = env["fake"].answers.pop("EmailText")
+    assert decide(slot_index=0).status_code == 500
+    with env["sessions"]() as s:
+        assert pending_applications(s, uuid.UUID(env["job_id"])) == [uuid.UUID(app_id)]
+
+    env["fake"].answers["EmailText"] = answer
+    assert screen_existing_sync(app_id)["action_type"] == "send_invite"
+    assert slot not in queued(client, app_id)["payload"]["slots"]
+    assert [x["type"] for x in env["outbox"].sent] == ["email"]
 
 
 def test_review_choice_is_validated(env: dict[str, Any]) -> None:
@@ -210,7 +287,7 @@ def test_unexpected_error_is_json_with_cors_headers(
     )
     r = client.post(
         f"/approvals/{approval['id']}/decision",
-        json={"status": "rejected", "reviewer": "kien"},
+        json={"status": "rejected", "choice": "reject", "reviewer": "kien"},
         headers={"Origin": "http://localhost:3000"},
     )
     assert r.status_code == 500

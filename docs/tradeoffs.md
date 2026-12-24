@@ -149,7 +149,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Loại CV nghi tấn công.** "Loại, không gửi email" chuyển CV sang stage rejected, ghi audit `dismiss_flagged`, không soạn thư. Không còn nút "Huỷ" ở review_score (trước đây chỉ kết thúc run và để CV kẹt ở "Đã chấm").
 
-**CV kẹt sau khi duyệt.** Nếu người duyệt đã chọn ở review_* mà các bước sau lỗi, CV được tính là "chưa chấm xong" (không còn approval chờ, chưa tới approval send_*), và "Chấm N CV" chạy tiếp từ node hỏng. Run đã qua approval send_* không bao giờ tự chạy lại, vì bước đó gửi email và tạo lịch.
+**CV kẹt sau khi duyệt.** Nếu người duyệt đã chọn ở review_* mà các bước sau lỗi, CV được tính là "chưa chấm xong" (không còn approval chờ, chưa tới approval send_*), và "Chấm N CV" chạy tiếp từ node hỏng. Run đã qua approval send_* không bao giờ tự chạy lại, vì bước đó gửi email và tạo lịch (đã đổi ngày 24/12, xem mục cuối).
 
 ## 2026-12-21 · Chấm CV chậm trên RTX 4060
 
@@ -253,3 +253,31 @@ Cái giá: điểm cao mà trích dẫn không nhắc kỹ năng đó, nhưng k�
 **HA-37 dùng ví dụ giả lập.** Ví dụ lấy từ điểm của chính AI, giữ nguyên hoặc hạ 1 điểm, vì chưa có lần sửa thật. Model đi theo hướng của ví dụ nhưng chỉ khoảng một phần ba đến một nửa mức hạ, và mỗi CV vẫn dao động nhiều. Tiêu chí không có trích dẫn hợp lệ tăng từ 7/216 lên 14/216, chênh lệch nhỏ và chỉ chạy 1 lần. Prompt dài nhất cùng câu trả lời là 5.204 token, vẫn dưới 8.192.
 
 **HA-38 không đo.** `target_fit` trong `data/labels/manifest.csv` là ý định của người viết CV mẫu, không phải nhãn, nên không dùng để kết luận.
+
+## 2026-12-24 · Tách gửi thư và tạo lịch, chờ ứng viên chọn giờ
+
+**Lỗi cũ.** `dispatch` tạo lịch rồi mới gửi thư trong cùng một node: thư lỗi thì ứng viên biến khỏi hàng chờ, chạy lại thì có hai lịch. `create_event` không kiểm tra giờ còn trống, nên hai ứng viên cùng nhận 9:00. Không duyệt thư là graph kết thúc. Thư mời ứng viên chọn 1 trong 3 giờ nhưng hệ thống đã chốt giờ người duyệt chọn.
+
+**Thứ tự mới.** Duyệt thư → `send_email` → dừng ở `await_reply` → `create_event`. Lịch chỉ có sau khi ứng viên trả lời.
+
+**Người tuyển dụng nhập câu trả lời.** Ứng viên trả lời qua email như cũ, người tuyển dụng chọn giờ đó trong hàng chờ duyệt. Chưa đọc hộp thư tự động và chưa có trang cho ứng viên tự chọn: cả hai cần quyền đọc Gmail hoặc một trang công khai có xác thực. Bước này là một dòng `approvals` loại `confirm_slot`, dùng lại API và hàng chờ có sẵn, nên không cần migration.
+
+**Thư xác nhận theo mẫu, không dùng LLM.** Tạo lịch xong, hệ thống soạn thư ghi đúng giờ đã đặt (`email_drafts.kind = follow_up`) và đưa vào hàng chờ, loại approval `send_confirmation`. Dùng mẫu để giờ không thể sai và để không kẹt khi Ollama tắt. Người duyệt sửa được, hoặc bỏ qua thư mà vẫn giữ lịch. Thư chưa ghi địa điểm hay link họp vì hệ thống không có dữ liệu đó.
+
+**Approval nào cho phép việc nào.** `create_event` chỉ nhận approval `confirm_slot`, và giờ phải nằm trong các giờ đã mời. Duyệt thư mời không còn cho phép tạo lịch.
+
+**Chặn trùng ở MCP server, không giữ chỗ khi mời.** `create_event` lấy một khoá advisory của Postgres, kiểm tra bảng `interviews` và lịch Google rồi mới tạo. Ràng buộc `EXCLUDE` trong DB chặt hơn nhưng migration sẽ hỏng trên DB đã có lịch trùng, và mọi lịch đều đi qua tool này. Hai ứng viên vẫn có thể được mời cùng giờ: mỗi ngày chỉ có 4 khung, giữ 3 khung cho mỗi người chưa trả lời thì hết lịch rất nhanh. Người chọn sau được mời giờ khác bằng thư mới, cũng phải duyệt.
+
+**Gọi lại không làm hai lần.** `send_draft` tìm trong `audit_logs` xem bản nháp đã gửi chưa và trả lại kết quả cũ. `create_event` trả lại lịch đang có nếu cùng giờ, hoặc thay lịch cũ nếu khác giờ. Nhờ vậy "Chấm N CV" giờ chạy tiếp được cả hồ sơ dừng sau bước duyệt thư, gồm hồ sơ kẹt từ bản cũ (soạn thư mới, chờ duyệt lại). Còn một khe nhỏ: Google tạo lịch xong mà DB không ghi được thì lịch đó phải xoá tay.
+
+**Mỗi hồ sơ một request.** `resume_run` và `start_run` giữ khoá advisory theo thread và kiểm tra approval đang chờ đúng là approval vừa bấm. Không có bước này thì bấm đúp "Duyệt và gửi" có thể trả lời luôn bước chọn giờ.
+
+**Writer v2** nhận thêm lý do mời lại và ghi chú của người duyệt. Ghi chú chỉ vào prompt khi chọn "Soạn lại theo ghi chú", để ghi chú nội bộ không lọt vào thư. Chưa chạy thử prompt này với `qwen3.5:9b`.
+
+## 2026-12-25 · Gộp luồng mời mới với HA-36 đến HA-42
+
+**Báo AI kết luận sai giờ kèm lựa chọn ngược lại.** Luồng mới bắt mọi lần từ chối thư phải nói bước tiếp theo, nên nút "AI kết luận sai" chuyển luôn thư mời sang từ chối hoặc ngược lại. Trước đây nút này kết thúc hồ sơ mà không có bước nào sau đó.
+
+**Sửa điểm chỉ trước khi thư đi.** Ở bước chọn giờ và thư xác nhận không còn sửa điểm được. Ghi chú để AI soạn lại thư không được lưu làm lý do của ví dụ chấm điểm, vì nó nói về lá thư.
+
+**Đổi khung giờ thì giữ câu hỏi phỏng vấn cũ**, trừ khi người duyệt vừa sửa điểm. Viết lại tốn một lượt gọi LLM và làm mất câu hỏi người phỏng vấn đã đọc.

@@ -92,3 +92,18 @@ def test_bad_answer_does_not_stop_the_invitation() -> None:
     out = start(graph, "cv-ai-01", "bad")
     assert out["action_type"] == "send_invite"
     assert "questions_failed" in [e["action"] for e in deps.store.log]  # type: ignore[attr-defined]
+
+
+def test_new_slots_keep_the_questions_unless_scores_changed() -> None:
+    graph, _, fake = make([5, 4, 4, 4])
+    asked = spy(fake, "InterviewQuestions")
+    start(graph, "cv-ai-01", "s")
+    new_slots = {"status": "rejected", "reviewer": "kien", "choice": "new_slots"}
+    assert resume(graph, "s", new_slots)["action_type"] == "send_invite"
+    assert len(asked) == 1
+    resume(graph, "s", {**new_slots, "scores": {"ML": 1}})
+    assert len(asked) == 2 and '"score": 1' in asked[1]
+    # The candidate finds no slot that suits them: same questions, only a new email.
+    resume(graph, "s", {"status": "approved", "reviewer": "kien"})
+    assert resume(graph, "s", new_slots)["action_type"] == "send_invite"
+    assert len(asked) == 2

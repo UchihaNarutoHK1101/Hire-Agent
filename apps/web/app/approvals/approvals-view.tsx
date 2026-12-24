@@ -23,10 +23,15 @@ import {
   verdictLabel,
 } from "@/components/ui";
 
+// The email states Vietnam time, so show the same hours whatever the reviewer's own time zone.
+const TZ = { timeZone: "Asia/Ho_Chi_Minh" };
+
 function fmtSlot(s: { start: string; end: string }) {
-  const start = new Date(s.start);
-  const end = new Date(s.end);
-  return `${start.toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" })} ${start.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}–${end.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+  const day = new Date(s.start).toLocaleDateString("vi-VN", { ...TZ, weekday: "short", day: "2-digit", month: "2-digit" });
+  const [from, to] = [s.start, s.end].map((t) =>
+    new Date(t).toLocaleTimeString("vi-VN", { ...TZ, hour: "2-digit", minute: "2-digit" }),
+  );
+  return `${day} ${from}–${to}`;
 }
 
 function ApprovalCard({ a }: { a: Approval }) {
@@ -35,14 +40,16 @@ function ApprovalCard({ a }: { a: Approval }) {
   const draft = a.payload.draft;
   const [subject, setSubject] = useState(draft?.subject ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
-  const [slot, setSlot] = useState(0);
+  const [slot, setSlot] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const aiScores = Object.fromEntries(a.payload.match?.scores?.map((s) => [s.criterion, s.score]) ?? []);
   const startScores = a.payload.reviewer_scores ?? aiScores;
   const [scores, setScores] = useState(startScores);
   const changed = Object.fromEntries(Object.entries(scores).filter(([name, s]) => s !== startScores[name]));
   // A CV the Guard flagged is never an example, so correcting its scores would teach nothing.
-  const canTeach = Object.keys(startScores).length > 0 && !a.payload.injection?.is_attack;
+  // After the invitation went out only the slot and the confirmation are left to decide.
+  const invited = a.action_type === "confirm_slot" || a.action_type === "send_confirmation";
+  const canTeach = Object.keys(startScores).length > 0 && !a.payload.injection?.is_attack && !invited;
   const decide = useMutation({
     mutationFn: (d: Omit<Decision, "reviewer">) =>
       api.decide(a.id, { ...d, reviewer, scores: Object.keys(changed).length ? changed : undefined }),
@@ -59,11 +66,15 @@ function ApprovalCard({ a }: { a: Approval }) {
   const weak = a.payload.match?.weak_evidence ?? [];
   const recheck = a.payload.match?.recheck;
   const isSend = a.action_type.startsWith("send_");
-  const edited = draft != null && (subject !== draft.subject || body !== draft.body || slot !== 0);
+  const isInvite = a.action_type === "send_invite";
+  const isReply = a.action_type === "confirm_slot";
+  const isConfirmation = a.action_type === "send_confirmation";
+  const slots = a.payload.slots ?? [];
+  const edited = draft != null && (subject !== draft.subject || body !== draft.body);
   const noReviewer = !reviewer.trim();
   const busy = decide.isPending || noReviewer;
   const flagged = a.action_type === "review_flagged";
-  // Review choices go on to parse, score or draft an email, which needs the LLM.
+  // Any choice but approving or closing goes on to parse, score or draft an email with the LLM.
   const llmDown = useLlmDown();
   const needsLlm = busy || llmDown;
   const biased = a.payload.bias?.checks.filter((c) => c.warning) ?? [];
@@ -96,6 +107,11 @@ function ApprovalCard({ a }: { a: Approval }) {
         )}
       </div>
 
+      {a.payload.notice && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm break-words text-amber-900 ring-1 ring-amber-200 ring-inset">
+          {a.payload.notice}
+        </p>
+      )}
       {a.action_type === "review_flagged" && (
         <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-900 ring-1 ring-rose-200 ring-inset">
           CV có dấu hiệu tấn công prompt injection{a.payload.injection?.reason ? `: ${a.payload.injection.reason}` : ""}. Hệ
@@ -131,19 +147,32 @@ function ApprovalCard({ a }: { a: Approval }) {
           <div className="text-sm text-ink-3">Tới: {draft.to ?? "(chưa có email)"}</div>
           <input value={subject} onChange={(e) => setSubject(e.target.value)} className={inputClass} />
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className={inputClass} />
-          {a.payload.slots && a.payload.slots.length > 0 && (
-            <label className="flex items-center gap-2 text-sm">
-              Khung giờ
-              <select value={slot} onChange={(e) => setSlot(Number(e.target.value))} className="rounded-lg border border-line px-2 py-1.5">
-                {a.payload.slots.map((s, i) => (
-                  <option key={i} value={i}>
-                    {fmtSlot(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {isInvite && (
+            <p className="text-sm text-ink-2">
+              {slots.length > 0
+                ? `Mời chọn một trong: ${slots.map(fmtSlot).join("; ")}. Lịch chỉ được tạo sau khi ứng viên trả lời.`
+                : "Không còn khung giờ trống nên chưa gửi được thư mời. Bấm Đổi khung giờ để tìm lại khi lịch đã trống."}
+            </p>
+          )}
+          {isConfirmation && slots.length > 0 && (
+            <p className="text-sm text-ink-2">Lịch đã tạo: {fmtSlot(slots[0])}.</p>
           )}
         </div>
+      )}
+      {isReply && (
+        <fieldset className="text-sm">
+          <legend className="mb-2 text-ink-2">
+            Thư mời đã được duyệt gửi tới {draft?.to ?? "ứng viên"}. Khi có trả lời, chọn giờ ứng viên muốn:
+          </legend>
+          <div className="flex flex-col gap-1.5">
+            {slots.map((s, i) => (
+              <label key={i} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 hover:bg-slate-50">
+                <input type="radio" name={`slot-${a.id}`} checked={slot === i} onChange={() => setSlot(i)} />
+                {fmtSlot(s)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
 
       {canTeach && (
@@ -162,7 +191,7 @@ function ApprovalCard({ a }: { a: Approval }) {
           Object.keys(changed).length
             ? "Vì sao bạn chấm khác? (nên ghi, AI sẽ đọc)"
             : isSend && canTeach
-              ? "Ghi chú (tuỳ chọn; cần có nếu báo AI kết luận sai)"
+              ? "Ghi chú: điều cần sửa trong thư, hoặc vì sao AI kết luận sai"
               : "Ghi chú (tuỳ chọn)"
         }
         className={`${inputClass} mt-3`}
@@ -171,12 +200,12 @@ function ApprovalCard({ a }: { a: Approval }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isSend && (
           <Button
-            disabled={busy}
+            disabled={busy || (isInvite && slots.length === 0)}
             onClick={() =>
               decide.mutate(
                 edited
-                  ? { status: "edited", subject, body, slot_index: slot, comment: comment || undefined }
-                  : { status: "approved", slot_index: slot, comment: comment || undefined },
+                  ? { status: "edited", subject, body, comment: note }
+                  : { status: "approved", comment: note },
               )
             }
           >
@@ -193,7 +222,7 @@ function ApprovalCard({ a }: { a: Approval }) {
             Mời phỏng vấn
           </Button>
         )}
-        {!isSend && (
+        {!isSend && !isReply && (
           <Button
             variant="secondary"
             disabled={needsLlm}
@@ -207,23 +236,89 @@ function ApprovalCard({ a }: { a: Approval }) {
             Loại, không gửi email
           </Button>
         )}
-        {isSend && (
-          <Button variant="danger" disabled={busy} onClick={() => decide.mutate({ status: "rejected", comment: note })}>
-            Không gửi
+        {isReply && (
+          <Button
+            disabled={busy || slot == null}
+            onClick={() => slot != null && decide.mutate({ status: "approved", slot_index: slot, comment: note })}
+          >
+            Xác nhận và tạo lịch
+          </Button>
+        )}
+        {isConfirmation && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => decide.mutate({ status: "rejected", choice: "skip", comment: note })}
+          >
+            Không gửi, giữ lịch
+          </Button>
+        )}
+        {isSend && !isConfirmation && (
+          <Button
+            variant="secondary"
+            disabled={needsLlm || !comment.trim()}
+            title={comment.trim() ? undefined : "Ghi điều cần sửa vào ô ghi chú trước"}
+            onClick={() => decide.mutate({ status: "rejected", choice: "rewrite", comment: note })}
+          >
+            Soạn lại theo ghi chú
+          </Button>
+        )}
+        {(isInvite || isReply) && (
+          <Button
+            variant="secondary"
+            disabled={needsLlm}
+            onClick={() => decide.mutate({ status: "rejected", choice: "new_slots", comment: note })}
+          >
+            {isReply ? "Không hợp giờ nào, mời giờ khác" : "Đổi khung giờ"}
+          </Button>
+        )}
+        {a.action_type === "send_reject" && a.payload.match && (
+          <Button
+            variant="secondary"
+            disabled={needsLlm}
+            onClick={() => decide.mutate({ status: "rejected", choice: "shortlist", comment: note })}
+          >
+            Chuyển sang mời phỏng vấn
+          </Button>
+        )}
+        {isInvite && (
+          <Button
+            variant="danger"
+            disabled={needsLlm}
+            onClick={() => decide.mutate({ status: "rejected", choice: "reject", comment: note })}
+          >
+            Loại, soạn thư từ chối
+          </Button>
+        )}
+        {(isReply || a.action_type === "send_reject") && (
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() => decide.mutate({ status: "rejected", choice: "close", comment: note })}
+          >
+            {isReply ? "Ứng viên rút hoặc không trả lời" : "Loại, không gửi thư"}
           </Button>
         )}
         {isSend && canTeach && (
           <Button
             variant="ghost"
-            disabled={busy || !comment.trim()}
-            onClick={() => decide.mutate({ status: "rejected", wrong_conclusion: true, comment: note })}
+            disabled={needsLlm || !comment.trim()}
+            title={comment.trim() ? undefined : "Ghi vì sao AI kết luận sai vào ô ghi chú trước"}
+            onClick={() =>
+              decide.mutate({
+                status: "rejected",
+                choice: isInvite ? "reject" : "shortlist",
+                wrong_conclusion: true,
+                comment: note,
+              })
+            }
           >
-            Không gửi, AI kết luận sai
+            {isInvite ? "AI kết luận sai, chuyển sang từ chối" : "AI kết luận sai, chuyển sang mời"}
           </Button>
         )}
         {decide.isPending && <Spinner />}
         {noReviewer && <span className="text-sm text-amber-700">Nhập tên người duyệt ở góc dưới bên trái trước.</span>}
-        {!isSend && llmDown && !noReviewer && (
+        {llmDown && !isConfirmation && !noReviewer && (
           <span className="text-sm text-amber-700">Mở Ollama để chấm tiếp hoặc soạn thư.</span>
         )}
         <ErrorText error={decide.error} />
@@ -280,7 +375,7 @@ const STATUSES = [
   ["pending", "Đang chờ"],
   ["approved", "Đã duyệt"],
   ["edited", "Đã sửa và duyệt"],
-  ["rejected", "Đã loại / không gửi"],
+  ["rejected", "Không duyệt"],
 ] as const;
 
 export function ApprovalsView() {

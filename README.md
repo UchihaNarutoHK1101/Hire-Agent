@@ -31,7 +31,7 @@ Mặc định toàn bộ chạy trên máy với [Ollama](https://ollama.com) (`
 - **Chấm lại CV sát mức.** CV cách mức qua không quá 0,5 điểm được chấm lần hai. Hai lần lệch hơn 0,75 hoặc ra kết luận khác nhau thì CV chờ bạn quyết định.
 - **Ẩn danh trước khi chấm.** Anonymizer xoá tên, email, số điện thoại, giới tính, năm sinh, trường học khỏi văn bản trước khi Matcher đọc, để giảm thiên lệch. Sau khi chấm, node `bias_check` tìm dấu vết còn sót; nếu có thì chấm lại với hồ sơ hoán đổi và cảnh báo người duyệt khi điểm lệch.
 - **Gợi ý câu hỏi phỏng vấn.** Với CV được đề xuất mời, AI viết 3 đến 5 câu hỏi về tiêu chí điểm thấp hoặc thiếu bằng chứng. AI này không đọc CV, và câu hỏi không bao giờ gửi cho ứng viên.
-- **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email và chọn khung giờ trước khi gửi.
+- **Người duyệt ở mọi bước gửi ra ngoài.** Email mời hoặc từ chối, lịch phỏng vấn, CV nghi tấn công và CV điểm phân vân đều vào hàng chờ duyệt. Người duyệt có thể sửa email, nhờ AI soạn lại theo ghi chú, đổi khung giờ hoặc chuyển sang loại. Thư mời đưa 3 khung giờ; graph dừng chờ ứng viên trả lời rồi mới tạo lịch, và hai ứng viên không thể nhận cùng một giờ.
 - **Tìm ứng viên bằng câu hỏi.** "ai từng làm RAG?" trả về ứng viên kèm đoạn trích từ CV. Kết hợp tìm theo nghĩa (bge-m3 + pgvector, hỏi tiếng Việt ra CV tiếng Anh) và theo tên riêng (full-text). Chỉ lập chỉ mục văn bản đã qua Guard và ẩn danh. Xem [cách làm và số đo](docs/semantic-search.md).
 - **MCP server riêng** cho ATS, Calendar và Gmail. Tool gửi thư tự kiểm tra lại approval trong DB. Backend mặc định là `mock`; backend `google` chỉ tạo **draft** Gmail, không bao giờ gửi thẳng.
 - **Chấm hàng loạt có thể chạy lại.** Worker ARQ chấm từng CV một, chống trùng bằng SHA-256 của file. CV lỗi giữa chừng (ví dụ Ollama tắt) chạy tiếp từ đúng bước hỏng.
@@ -53,7 +53,15 @@ flowchart LR
     match -- phân vân --> approval
     invite --> approval[approval<br/>người duyệt]
     reject --> approval
-    approval -- duyệt --> dispatch[dispatch<br/>MCP: lịch + email]
+    approval -- duyệt --> send_email[send_email<br/>MCP: gửi thư]
+    approval -- sửa thư / đổi giờ / loại --> scheduler
+    send_email -- lỗi --> approval
+    send_email -- thư mời đã gửi --> await_reply[await_reply<br/>chờ ứng viên chọn giờ]
+    await_reply -- đã chọn giờ --> create_event[create_event<br/>MCP: tạo lịch]
+    await_reply -- không hợp giờ nào --> scheduler
+    create_event -- thư xác nhận --> approval
+    create_event -- giờ đã có người đặt --> scheduler
+    create_event -- lỗi --> await_reply
     approval -- bỏ cờ / chọn hướng --> parse
 ```
 
@@ -118,7 +126,7 @@ Sau đó vào một vị trí tuyển và bấm **Chấm N CV**.
 1. **Vị trí tuyển** → tạo vị trí mới từ JD, hoặc dùng JD mẫu đã seed.
 2. Tab **Rubric chấm điểm** → bấm tạo rubric bằng AI, chỉnh tiêu chí, mức quan trọng, tiêu chí bắt buộc rồi lưu.
 3. Tab **Ứng viên** → kéo thả PDF vào (tối đa 50 file, mỗi file 5 MB). Thẻ ứng viên tự chuyển cột: Chưa chấm → Đã đọc → Đã chấm → Shortlist / Từ chối.
-4. **Hàng chờ duyệt** → xem email nháp, sửa nếu cần, chọn khung giờ, **Duyệt và gửi**. CV nghi tấn công có ba lựa chọn: *Bỏ cờ, chấm tiếp*, *Từ chối, soạn thư từ chối*, *Loại, không gửi email*.
+4. **Hàng chờ duyệt** → xem email nháp, sửa nếu cần, **Duyệt và gửi**. Khi ứng viên trả lời thư mời, chọn giờ họ muốn rồi bấm **Xác nhận và tạo lịch**; thư xác nhận được soạn sẵn để bạn duyệt. CV nghi tấn công có ba lựa chọn: *Bỏ cờ, chấm tiếp*, *Từ chối, soạn thư từ chối*, *Loại, không gửi email*.
 5. Bấm vào một CV để xem điểm từng tiêu chí; bấm một tiêu chí để tô sáng bằng chứng trên bản PDF gốc.
 6. **Số liệu** → tổng quan theo stage, điểm trung bình, tỉ lệ người duyệt sửa email.
 

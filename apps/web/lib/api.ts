@@ -118,7 +118,7 @@ export type Slot = { start: string; end: string };
 export type Approval = {
   id: string;
   application_id: string;
-  action_type: "send_invite" | "send_reject" | "review_flagged" | "review_score" | string;
+  action_type: "send_invite" | "send_reject" | "confirm_slot" | "send_confirmation" | "review_flagged" | "review_score" | string;
   status: string;
   payload: {
     route?: string | null;
@@ -140,6 +140,8 @@ export type Approval = {
     draft?: { kind: string; to: string | null; subject: string; body: string } | null;
     draft_id?: string | null;
     slots?: Slot[] | null;
+    /** Why this item is back in the queue, e.g. the email could not be sent. */
+    notice?: string | null;
   };
   reviewer: string | null;
   decided_at: string | null;
@@ -152,7 +154,7 @@ export type Decision = {
   status: "approved" | "rejected" | "edited";
   reviewer: string;
   comment?: string;
-  choice?: "shortlist" | "reject" | "clear";
+  choice?: "shortlist" | "reject" | "clear" | "rewrite" | "new_slots" | "close" | "skip";
   subject?: string;
   body?: string;
   slot_index?: number;
@@ -353,6 +355,8 @@ export const STAGE_LABEL: Record<string, string> = {
 export const ACTION_LABEL: Record<string, string> = {
   send_invite: "Gửi thư mời phỏng vấn",
   send_reject: "Gửi thư từ chối",
+  send_confirmation: "Gửi thư xác nhận lịch phỏng vấn",
+  confirm_slot: "Chờ ứng viên chọn giờ phỏng vấn",
   review_flagged: "CV nghi tấn công (prompt injection)",
   review_score: "Cần bạn xem điểm",
 };

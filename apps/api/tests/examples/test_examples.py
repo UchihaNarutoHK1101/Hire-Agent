@@ -89,12 +89,22 @@ def test_example_text_is_fenced_cut_and_limited_to_the_rubric() -> None:
         ([5, 4, 4, 4], {"status": "rejected", "scores": {"ML": 2}}, (2, None)),
         (
             [5, 4, 4, 4],
-            {"status": "rejected", "wrong_conclusion": True, "comment": "chỉ có đồ án"},
+            {
+                "status": "rejected",
+                "choice": "reject",
+                "wrong_conclusion": True,
+                "comment": "chỉ có đồ án",
+            },
             (4, "reject"),
         ),
         (
             [0, 1, 1, 0],
-            {"status": "rejected", "wrong_conclusion": True, "comment": "có kinh nghiệm"},
+            {
+                "status": "rejected",
+                "choice": "shortlist",
+                "wrong_conclusion": True,
+                "comment": "có kinh nghiệm",
+            },
             (1, "shortlist"),
         ),
     ],
@@ -224,6 +234,16 @@ def decide(client: TestClient, application_id: str, **body: Any) -> Any:
     return client.post(f"/approvals/{a['id']}/decision", json={"reviewer": "kien", **body})
 
 
+def test_a_note_for_the_writer_is_not_a_reason_for_the_score() -> None:
+    graph, deps, _ = make([5, 4, 4, 4])
+    start(graph, "cv-ai-01", "w")
+    decision = {"status": "rejected", "choice": "rewrite", "comment": "thân mật hơn"}
+    resume(graph, "w", {"reviewer": "kien", **decision, "scores": {"ML": 2}})
+    assert isinstance(deps.store, MemoryStore)
+    example = deps.store.examples["app-w"]
+    assert example.scores["ML"] == 2 and example.reason is None and example.verdict is None
+
+
 def test_a_corrected_score_reaches_the_prompt_of_the_next_cv(env: dict[str, Any]) -> None:  # noqa: F811
     from hireagent.graph import runtime
     from hireagent.worker import screen_cv_sync
@@ -236,7 +256,9 @@ def test_a_corrected_score_reaches_the_prompt_of_the_next_cv(env: dict[str, Any]
 
     assert decide(client, first, status="approved", scores={"Rust": 1}).status_code == 422
     assert decide(client, first, status="approved", scores={"ML": 6}).status_code == 422
-    assert decide(client, first, status="rejected", wrong_conclusion=True).status_code == 422
+    wrong = {"status": "rejected", "wrong_conclusion": True}
+    assert decide(client, first, **wrong, choice="reject").status_code == 422  # no comment
+    assert decide(client, first, **wrong, choice="new_slots", comment="x").status_code == 422
     r = decide(client, first, status="approved", scores={"ML": 1}, comment="Chỉ học qua khoá học")
     assert r.status_code == 200, r.text
     assert client.get(f"/applications/{first}").json()["example"] == {
@@ -245,6 +267,10 @@ def test_a_corrected_score_reaches_the_prompt_of_the_next_cv(env: dict[str, Any]
         "reason": "Chỉ học qua khoá học",
         "reviewer": "kien",
     }
+
+    # The invitation went out: what is left to decide is the slot, not the score.
+    late = decide(client, first, status="approved", slot_index=0, scores={"ML": 3})
+    assert late.status_code == 422 and "invitation went out" in late.text
 
     second = screen_cv_sync(env["job_id"], str(DATA / "cv-ai-02.pdf"))["application_id"]
     prompt = seen[-1]

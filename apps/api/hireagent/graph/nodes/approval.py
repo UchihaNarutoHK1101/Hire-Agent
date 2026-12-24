@@ -1,6 +1,7 @@
 """interrupt() and wait for human approval (HA-18).
 
-Every outbound action and every unclear case stops here. The approvals API resumes the
+Every outbound action and every unclear case stops here, and so does the wait for the
+candidate to pick a slot (`await_reply` is the same node). The approvals API resumes the
 thread with `Command(resume=Decision)`. The approval row is created once, before the
 interrupt; on resume LangGraph re-runs this node from the top, so creating it is guarded
 by the id already stored in state.
@@ -24,12 +25,16 @@ def action_for(state: ScreeningState) -> ActionType:
     if route == "review":
         return "review_score"
     draft = state.get("draft") or {}
+    if draft.get("kind") == "follow_up":
+        return "send_confirmation"
     return "send_invite" if draft.get("kind") == "invite" else "send_reject"
 
 
-def prepare_approval(state: ScreeningState, deps: Deps) -> dict[str, Any]:
+def prepare_approval(
+    state: ScreeningState, deps: Deps, action: ActionType | None = None
+) -> dict[str, Any]:
     """Separate node so the approval row exists before the graph pauses."""
-    action = action_for(state)
+    action = action or action_for(state)
     payload: dict[str, Any] = {
         "action_type": action,
         "route": state.get("route"),
@@ -40,12 +45,13 @@ def prepare_approval(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         "draft": state.get("draft"),
         "draft_id": state.get("draft_id"),
         "slots": state.get("slots"),
+        "notice": state.get("notice"),
     }
     approval_id = deps.store.create_approval(state["application_id"], action, payload)
     deps.store.audit(
         "agent:approval", "request_approval", approval_id, {"action": action}, entity="approval"
     )
-    return {"approval_id": approval_id, "action_type": action, "decision": {}}
+    return {"approval_id": approval_id, "action_type": action, "decision": {}, "notice": None}
 
 
 def reviewed_example(state: ScreeningState, decision: Decision) -> ReviewedExample | None:
@@ -67,11 +73,19 @@ def reviewed_example(state: ScreeningState, decision: Decision) -> ReviewedExamp
     if choice == "shortlist" or choice == "reject":
         verdict = choice
     elif decision.get("status") != "rejected":
-        verdict = "shortlist" if action == "send_invite" else "reject"
+        verdict = (
+            "shortlist"
+            if action == "send_invite"
+            else "reject"
+            if action == "send_reject"
+            else None
+        )
     elif wrong:
         verdict = "reject" if action == "send_invite" else "shortlist"
     # Goes into prompts about other people, so a name in the reviewer's note must not.
-    reason = " ".join((decision.get("comment") or "").split())
+    # A note for the Writer is about the email, not about the score.
+    comment = None if choice == "rewrite" else decision.get("comment")
+    reason = " ".join((comment or "").split())
     reason = anonymize_text(reason, ParsedCV.model_validate(state["parsed"]))[0]
     return ReviewedExample(
         id=state["application_id"],
