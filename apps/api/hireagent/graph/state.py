@@ -6,8 +6,15 @@ Values are JSON-friendly so PostgresSaver can store them.
 from typing import Any, Literal, TypedDict
 
 Route = Literal["flagged", "shortlist", "review", "reject"]
-ActionType = Literal["review_flagged", "review_score", "send_invite", "send_reject", "confirm_slot"]
-Choice = Literal["shortlist", "reject", "clear", "rewrite", "new_slots", "close"]
+ActionType = Literal[
+    "review_flagged",
+    "review_score",
+    "send_invite",
+    "send_reject",
+    "confirm_slot",
+    "send_confirmation",
+]
+Choice = Literal["shortlist", "reject", "clear", "rewrite", "new_slots", "close", "skip"]
 
 
 class Decision(TypedDict, total=False):

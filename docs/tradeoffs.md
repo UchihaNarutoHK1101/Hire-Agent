@@ -163,7 +163,9 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Thứ tự mới.** Duyệt thư → `send_email` → dừng ở `await_reply` → `create_event`. Lịch chỉ có sau khi ứng viên trả lời.
 
-**Người tuyển dụng nhập câu trả lời.** Ứng viên trả lời qua email như cũ, người tuyển dụng chọn giờ đó trong hàng chờ duyệt. Chưa đọc hộp thư tự động và chưa có trang cho ứng viên tự chọn: cả hai cần quyền đọc Gmail hoặc một trang công khai có xác thực. Bước này là một dòng `approvals` loại `confirm_slot`, dùng lại API và hàng chờ có sẵn, nên không cần migration. Chưa gửi thư xác nhận sau khi chốt giờ.
+**Người tuyển dụng nhập câu trả lời.** Ứng viên trả lời qua email như cũ, người tuyển dụng chọn giờ đó trong hàng chờ duyệt. Chưa đọc hộp thư tự động và chưa có trang cho ứng viên tự chọn: cả hai cần quyền đọc Gmail hoặc một trang công khai có xác thực. Bước này là một dòng `approvals` loại `confirm_slot`, dùng lại API và hàng chờ có sẵn, nên không cần migration.
+
+**Thư xác nhận theo mẫu, không dùng LLM.** Tạo lịch xong, hệ thống soạn thư ghi đúng giờ đã đặt (`email_drafts.kind = follow_up`) và đưa vào hàng chờ, loại approval `send_confirmation`. Dùng mẫu để giờ không thể sai và để không kẹt khi Ollama tắt. Người duyệt sửa được, hoặc bỏ qua thư mà vẫn giữ lịch. Thư chưa ghi địa điểm hay link họp vì hệ thống không có dữ liệu đó.
 
 **Approval nào cho phép việc nào.** `create_event` chỉ nhận approval `confirm_slot`, và giờ phải nằm trong các giờ đã mời. Duyệt thư mời không còn cho phép tạo lịch.
 

@@ -135,7 +135,10 @@ def test_candidate_reply_books_the_slot_and_refusals_need_a_next_step(env: dict[
     assert decide(status="approved", slot_index=1).json()["outcome"] == "scheduled"
     assert [x["type"] for x in env["outbox"].sent] == ["email", "event"]
     rows = client.get(f"/jobs/{env['job_id']}/applications").json()
-    assert (rows[0]["stage"], rows[0]["pending_action"]) == ("scheduled", None)
+    assert (rows[0]["stage"], rows[0]["pending_action"]) == ("scheduled", "send_confirmation")
+    assert decide(status="rejected").status_code == 422
+    assert decide(status="approved").json()["outcome"] == "sent_confirmation"
+    assert [a for a in client.get("/approvals").json() if a["application_id"] == app_id] == []
 
 
 def test_double_click_does_not_answer_the_next_approval(env: dict[str, Any]) -> None:

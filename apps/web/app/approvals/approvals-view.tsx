@@ -55,6 +55,7 @@ function ApprovalCard({ a }: { a: Approval }) {
   const isSend = a.action_type.startsWith("send_");
   const isInvite = a.action_type === "send_invite";
   const isReply = a.action_type === "confirm_slot";
+  const isConfirmation = a.action_type === "send_confirmation";
   const slots = a.payload.slots ?? [];
   const edited = draft != null && (subject !== draft.subject || body !== draft.body);
   const noReviewer = !reviewer.trim();
@@ -128,6 +129,9 @@ function ApprovalCard({ a }: { a: Approval }) {
                 : "Không còn khung giờ trống nên chưa gửi được thư mời. Bấm Đổi khung giờ để tìm lại khi lịch đã trống."}
             </p>
           )}
+          {isConfirmation && slots.length > 0 && (
+            <p className="text-sm text-ink-2">Lịch đã tạo: {fmtSlot(slots[0])}.</p>
+          )}
         </div>
       )}
       {isReply && (
@@ -146,7 +150,7 @@ function ApprovalCard({ a }: { a: Approval }) {
         </fieldset>
       )}
 
-      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={isSend ? "Ghi chú, hoặc điều cần sửa để AI soạn lại thư" : "Ghi chú (tuỳ chọn)"} className={`${inputClass} mt-3`} />
+      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={isSend && !isConfirmation ? "Ghi chú, hoặc điều cần sửa để AI soạn lại thư" : "Ghi chú (tuỳ chọn)"} className={`${inputClass} mt-3`} />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isSend && (
@@ -195,7 +199,16 @@ function ApprovalCard({ a }: { a: Approval }) {
             Xác nhận và tạo lịch
           </Button>
         )}
-        {isSend && (
+        {isConfirmation && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => decide.mutate({ status: "rejected", choice: "skip", comment: note })}
+          >
+            Không gửi, giữ lịch
+          </Button>
+        )}
+        {isSend && !isConfirmation && (
           <Button
             variant="secondary"
             disabled={needsLlm || !comment.trim()}
@@ -243,7 +256,7 @@ function ApprovalCard({ a }: { a: Approval }) {
         )}
         {decide.isPending && <Spinner />}
         {noReviewer && <span className="text-sm text-amber-700">Nhập tên người duyệt ở góc dưới bên trái trước.</span>}
-        {llmDown && !noReviewer && (
+        {llmDown && !isConfirmation && !noReviewer && (
           <span className="text-sm text-amber-700">Mở Ollama để chấm tiếp hoặc soạn thư.</span>
         )}
         <ErrorText error={decide.error} />

@@ -121,10 +121,17 @@ def test_shortlist_invites_then_waits_for_the_candidate_to_pick() -> None:
     assert isinstance(store, MemoryStore)
     assert store.stages["app-t1"] == ["parsed", "scored", "shortlisted"]
 
+    picked = out["slots"][1]["start"]
     out = resume(graph, "t1", {"status": "approved", "reviewer": "kien", "slot_index": 1})
-    assert "__interrupt__" not in out and out["outcome"] == "scheduled"
+    assert out["outcome"] == "scheduled" and out["action_type"] == "send_confirmation"
     assert [s["type"] for s in outbox.sent] == ["email", "event"]
-    assert outbox.sent[1]["start"] == out["slots"][1]["start"]
+    assert [s["start"] for s in out["slots"]] == [outbox.sent[1]["start"]] == [picked]
+    assert store.stages["app-t1"][-1] == "scheduled"
+
+    # The confirmation is one more email, so it waits for a person as well.
+    out = resume(graph, "t1", {"status": "approved", "reviewer": "kien"})
+    assert "__interrupt__" not in out and out["outcome"] == "sent_confirmation"
+    assert [s["type"] for s in outbox.sent] == ["email", "event", "email"]
     assert store.stages["app-t1"][-1] == "scheduled"
     assert store.approvals[out["approval_id"]]["status"] == "approved"
 

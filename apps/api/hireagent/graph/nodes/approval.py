@@ -22,6 +22,8 @@ def action_for(state: ScreeningState) -> ActionType:
     if route == "review":
         return "review_score"
     draft = state.get("draft") or {}
+    if draft.get("kind") == "follow_up":
+        return "send_confirmation"
     return "send_invite" if draft.get("kind") == "invite" else "send_reject"
 
 

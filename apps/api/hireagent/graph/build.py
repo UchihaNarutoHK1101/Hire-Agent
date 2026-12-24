@@ -6,9 +6,10 @@
           \\--reject---> writer_reject ------------> prepare_approval
           \\--review-------------------------------> prepare_approval
     prepare_approval -> approval (interrupt) -> send_email | back to parse/scheduler/writer | END
-    send_email --invite sent--> prepare_reply -> await_reply (interrupt) -> create_event -> END
+    send_email --invite sent--> prepare_reply -> await_reply (interrupt) -> create_event
                \\--failed--> prepare_approval                          \\-> scheduler | END
-    create_event --slot taken--> scheduler, --failed--> prepare_reply
+    create_event --booked--> writer_confirmation -> prepare_approval (send or skip) -> END
+                 \\--slot taken--> scheduler, --failed--> prepare_reply
 
 No email is sent before a person approves it at `approval`, and no event is created before the
 candidate's choice is entered at `await_reply`. Sending and booking are separate nodes, so one
@@ -36,7 +37,7 @@ from hireagent.graph.nodes.guard import guard_cv
 from hireagent.graph.nodes.matcher import match_cv
 from hireagent.graph.nodes.parser import load_cv_text, parse_cv
 from hireagent.graph.nodes.scheduler import scheduler_node
-from hireagent.graph.nodes.writer import write_email
+from hireagent.graph.nodes.writer import write_confirmation, write_email
 from hireagent.graph.state import ScreeningState
 from hireagent.llm import LLMOutputError
 from hireagent.schemas import MatchResult, ParsedCV, Rubric, Slot
@@ -199,6 +200,8 @@ def apply_decision(state: ScreeningState, deps: Deps) -> dict[str, Any]:
             {"email": None},
         )
         return {"outcome": "dismissed" if dismissed else "closed"}
+    if choice == "skip":
+        return {"outcome": "scheduled"}
     if choice == "rewrite":
         return {"feedback": decision.get("comment")}
     if choice == "new_slots":
@@ -272,7 +275,8 @@ def create_event_node(state: ScreeningState, deps: Deps) -> dict[str, Any]:
         }
     deps.store.audit("agent:dispatch", "create_event", app_id, {"event_id": event_id})
     deps.store.set_stage(app_id, "scheduled")
-    return {"outcome": "scheduled"}
+    # Only the booked slot from here on, for the confirmation email.
+    return {"outcome": "scheduled", "slots": [slot.model_dump(mode="json")]}
 
 
 # Routing functions.
@@ -299,7 +303,7 @@ def after_approval(
     decision = state.get("decision") or {}
     action, choice = state.get("action_type"), decision.get("choice")
     refused = decision.get("status") == "rejected"
-    if not refused and action in ("send_invite", "send_reject"):
+    if not refused and action in ("send_invite", "send_reject", "send_confirmation"):
         return "send_email"
     if not refused and action == "confirm_slot":
         return "create_event"
@@ -320,10 +324,12 @@ def after_send(state: ScreeningState) -> Literal["prepare_approval", "prepare_re
     return "prepare_reply" if state["outcome"] == "sent_invite" else "__end__"
 
 
-def after_booking(state: ScreeningState) -> Literal["scheduler", "prepare_reply", "__end__"]:
+def after_booking(
+    state: ScreeningState,
+) -> Literal["scheduler", "prepare_reply", "writer_confirmation"]:
     if state["outcome"] == "slot_taken":
         return "scheduler"
-    return "prepare_reply" if state["outcome"] == "booking_failed" else "__end__"
+    return "prepare_reply" if state["outcome"] == "booking_failed" else "writer_confirmation"
 
 
 def build_graph(
@@ -347,6 +353,7 @@ def build_graph(
     g.add_node("prepare_reply", partial(prepare_approval, deps=deps, action="confirm_slot"))
     g.add_node("await_reply", partial(approval_node, deps=deps))
     g.add_node("create_event", partial(create_event_node, deps=deps))
+    g.add_node("writer_confirmation", partial(write_confirmation, deps=deps))
 
     g.add_edge(START, "extract")
     g.add_edge("extract", "guard")
@@ -370,6 +377,7 @@ def build_graph(
     g.add_edge("prepare_reply", "await_reply")
     g.add_edge("await_reply", "apply_decision")
     g.add_conditional_edges("create_event", after_booking)
+    g.add_edge("writer_confirmation", "prepare_approval")
     return g.compile(checkpointer=checkpointer)
 
 

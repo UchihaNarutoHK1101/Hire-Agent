@@ -55,6 +55,7 @@ flowchart LR
     send_email -- thư mời đã gửi --> await_reply[await_reply<br/>chờ ứng viên chọn giờ]
     await_reply -- đã chọn giờ --> create_event[create_event<br/>MCP: tạo lịch]
     await_reply -- không hợp giờ nào --> scheduler
+    create_event -- thư xác nhận --> approval
     create_event -- giờ đã có người đặt --> scheduler
     create_event -- lỗi --> await_reply
     approval -- bỏ cờ / chọn hướng --> parse
@@ -121,7 +122,7 @@ Sau đó vào một vị trí tuyển và bấm **Chấm N CV**.
 1. **Vị trí tuyển** → tạo vị trí mới từ JD, hoặc dùng JD mẫu đã seed.
 2. Tab **Rubric chấm điểm** → bấm tạo rubric bằng AI, chỉnh tiêu chí, mức quan trọng, tiêu chí bắt buộc rồi lưu.
 3. Tab **Ứng viên** → kéo thả PDF vào (tối đa 50 file, mỗi file 5 MB). Thẻ ứng viên tự chuyển cột: Chưa chấm → Đã đọc → Đã chấm → Shortlist / Từ chối.
-4. **Hàng chờ duyệt** → xem email nháp, sửa nếu cần, **Duyệt và gửi**. Khi ứng viên trả lời thư mời, chọn giờ họ muốn rồi bấm **Xác nhận và tạo lịch**. CV nghi tấn công có ba lựa chọn: *Bỏ cờ, chấm tiếp*, *Từ chối, soạn thư từ chối*, *Loại, không gửi email*.
+4. **Hàng chờ duyệt** → xem email nháp, sửa nếu cần, **Duyệt và gửi**. Khi ứng viên trả lời thư mời, chọn giờ họ muốn rồi bấm **Xác nhận và tạo lịch**; thư xác nhận được soạn sẵn để bạn duyệt. CV nghi tấn công có ba lựa chọn: *Bỏ cờ, chấm tiếp*, *Từ chối, soạn thư từ chối*, *Loại, không gửi email*.
 5. Bấm vào một CV để xem điểm từng tiêu chí; bấm một tiêu chí để tô sáng bằng chứng trên bản PDF gốc.
 6. **Số liệu** → tổng quan theo stage, điểm trung bình, tỉ lệ người duyệt sửa email.
 

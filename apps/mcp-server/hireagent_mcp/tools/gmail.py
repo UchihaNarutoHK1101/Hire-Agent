@@ -53,7 +53,9 @@ def send_draft(
     if draft is None:
         raise ValueError(f"draft {draft_id} not found")
     application_id = str(draft["application_id"])
-    approval = require_approval(conn, approval_id, application_id, ("send_invite", "send_reject"))
+    approval = require_approval(
+        conn, approval_id, application_id, ("send_invite", "send_reject", "send_confirmation")
+    )
     if (approval.get("payload") or {}).get("draft_id") != draft_id:
         raise ApprovalError("approval was given for a different draft")
     # The caller may have lost the answer to a send that worked, and ask again. The status

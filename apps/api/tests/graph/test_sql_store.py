@@ -83,18 +83,24 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
 
     resume(graph, app_id, {"status": "approved", "reviewer": "kien", "comment": "ok"})
     resume(graph, app_id, {"status": "approved", "reviewer": "kien", "slot_index": 0})
+    resume(graph, app_id, {"status": "approved", "reviewer": "kien"})
 
     with sessions() as s:
-        draft = s.scalars(
+        drafts = s.scalars(
             select(EmailDraft).where(EmailDraft.application_id == uuid.UUID(app_id))
-        ).one()
-        assert draft.status == EmailStatus.APPROVED
+        ).all()
+        assert {d.kind.value for d in drafts} == {"invite", "follow_up"}
+        assert {d.status for d in drafts} == {EmailStatus.APPROVED}
         approvals = s.scalars(
             select(Approval)
             .where(Approval.application_id == uuid.UUID(app_id))
             .order_by(Approval.decided_at)
         ).all()
-        assert [a.action_type for a in approvals] == ["send_invite", "confirm_slot"]
+        assert [a.action_type for a in approvals] == [
+            "send_invite",
+            "confirm_slot",
+            "send_confirmation",
+        ]
         for approval in approvals:
             assert approval.status.value == "approved" and approval.reviewer == "kien"
             assert approval.decided_at is not None
@@ -120,6 +126,10 @@ def test_graph_writes_rows_and_audit(sessions: sessionmaker[Session]) -> None:
             "request_approval",
             "decision_approved",
             "create_event",
+            "draft_confirmation",
+            "request_approval",
+            "decision_approved",
+            "send_email",
         ]
         actors = set(s.scalars(select(AuditLog.actor).where(AuditLog.entity_id.in_(ids))).all())
         assert "user:kien" in actors

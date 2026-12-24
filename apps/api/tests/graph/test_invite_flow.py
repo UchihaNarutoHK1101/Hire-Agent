@@ -108,7 +108,7 @@ def test_two_candidates_cannot_get_the_same_slot() -> None:
     assert out["action_type"] == "send_invite" and "__interrupt__" in out
     assert len(out["slots"]) == 3 and not any(s in old for s in out["slots"])
     assert SLOT_TAKEN in seen[0]
-    assert "người khác đặt" in pending(deps)[0]["payload"]["notice"]
+    assert "người khác đặt" in pending(deps)[-1]["payload"]["notice"]
     assert list(outbox.booked) == ["app-a"]
 
     resume(graph, "b", OK)
@@ -158,3 +158,34 @@ def test_candidate_who_picks_no_slot(choice: str) -> None:
     else:
         assert out["outcome"] == "closed" and seen == []
         assert isinstance(deps.store, MemoryStore) and deps.store.stages["app-a"][-1] == "rejected"
+
+
+def test_confirmation_states_the_booked_time_without_the_llm() -> None:
+    graph, deps, fake, outbox = invited()
+    start(graph, "cv-ai-01", "a")
+    resume(graph, "a", OK)
+    fake.answers.clear()  # Ollama is off
+    out = resume(graph, "a", {**OK, "slot_index": 1})
+    booked = outbox.booked["app-a"]
+    assert (
+        f"{booked.start:%H:%M}–{booked.end:%H:%M} ngày {booked.start:%d/%m/%Y}"
+        in (out["draft"]["body"])
+    )
+    assert "Huy" in out["draft"]["body"] and out["draft"]["to"] == "huy.lequang@example.com"
+
+    outbox.broken = {"email"}
+    out = resume(graph, "a", OK)
+    assert out["action_type"] == "send_confirmation"
+    assert "mail down" in pending(deps)[0]["payload"]["notice"]
+    assert resume(graph, "a", OK)["outcome"] == "sent_confirmation"
+
+
+def test_confirmation_can_be_skipped_and_the_interview_stays() -> None:
+    graph, deps, _, outbox = invited()
+    start(graph, "cv-ai-01", "a")
+    resume(graph, "a", OK)
+    resume(graph, "a", {**OK, "slot_index": 0})
+    out = resume(graph, "a", {**NO, "choice": "skip"})
+    assert "__interrupt__" not in out and "app-a" in outbox.booked
+    assert [s["type"] for s in outbox.sent] == ["email", "event"]
+    assert isinstance(deps.store, MemoryStore) and deps.store.stages["app-a"][-1] == "scheduled"

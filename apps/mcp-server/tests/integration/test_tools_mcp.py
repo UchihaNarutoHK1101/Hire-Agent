@@ -234,6 +234,12 @@ def test_send_draft_after_approval(server_url: str, db: Engine, app_row: dict[st
     assert call(server_url, "send_draft", again) == out
 
 
+def test_confirmation_can_be_sent(server_url: str, db: Engine, app_row: dict[str, str]) -> None:
+    approval_id = approve(db, app_row["app"], app_row["draft"], "send_confirmation")
+    out = call(server_url, "send_draft", {"draft_id": app_row["draft"], "approval_id": approval_id})
+    assert out["status"] == "sent"
+
+
 def test_approval_for_other_application_is_refused(
     server_url: str, db: Engine, app_row: dict[str, str]
 ) -> None:

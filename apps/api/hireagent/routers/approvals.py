@@ -27,6 +27,7 @@ CHOICES: dict[tuple[str, bool], set[str]] = {
     ("send_invite", True): {"rewrite", "new_slots", "reject"},
     ("send_reject", True): {"rewrite", "shortlist", "close"},
     ("confirm_slot", True): {"new_slots", "close"},
+    ("send_confirmation", True): {"skip"},
 }
 
 
@@ -127,7 +128,7 @@ def decide(
         raise HTTPException(409, "application has no graph thread")
     # These choices go on to parse, score or write an email. Check the LLM first, so a stopped
     # Ollama does not leave the approval decided and the run half done.
-    if body.choice not in (None, "close"):
+    if body.choice not in (None, "close", "skip"):
         problem = llm_problem()
         if problem:
             raise HTTPException(503, problem)
