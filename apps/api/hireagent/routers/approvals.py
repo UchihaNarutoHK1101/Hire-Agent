@@ -102,6 +102,9 @@ def _check_correction(a: Approval, body: DecisionIn) -> None:
     match = a.payload.get("match") or {}
     if body.scores and a.action_type in ("confirm_slot", "send_confirmation"):
         raise HTTPException(422, "scores cannot be changed once the invitation went out")
+    if body.scores and body.choice == "rewrite":
+        # The comment would be the reason for the scores, and the Writer would put it in the email.
+        raise HTTPException(422, "a rewrite cannot come with changed scores")
     unknown = set(body.scores or {}) - {s["criterion"] for s in match.get("scores", [])}
     if unknown:
         raise HTTPException(422, f"not scored criteria: {sorted(unknown)}")

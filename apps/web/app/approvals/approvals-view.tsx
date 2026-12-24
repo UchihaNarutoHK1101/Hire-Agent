@@ -46,9 +46,11 @@ function ApprovalCard({ a }: { a: Approval }) {
   const startScores = a.payload.reviewer_scores ?? aiScores;
   const [scores, setScores] = useState(startScores);
   const changed = Object.fromEntries(Object.entries(scores).filter(([name, s]) => s !== startScores[name]));
-  // A CV the Guard flagged is never an example, so correcting its scores would teach nothing.
+  // The note then says why the scores changed, which must not reach the Writer's prompt.
+  const rescored = Object.keys(changed).length > 0;
   // After the invitation went out only the slot and the confirmation are left to decide.
   const invited = a.action_type === "confirm_slot" || a.action_type === "send_confirmation";
+  // A CV the Guard flagged is never an example, so correcting its scores would teach nothing.
   const canTeach = Object.keys(startScores).length > 0 && !a.payload.injection?.is_attack && !invited;
   const decide = useMutation({
     mutationFn: (d: Omit<Decision, "reviewer">) =>
@@ -256,8 +258,14 @@ function ApprovalCard({ a }: { a: Approval }) {
         {isSend && !isConfirmation && (
           <Button
             variant="secondary"
-            disabled={needsLlm || !comment.trim()}
-            title={comment.trim() ? undefined : "Ghi điều cần sửa vào ô ghi chú trước"}
+            disabled={needsLlm || rescored || !comment.trim()}
+            title={
+              rescored
+                ? "Ghi chú đang là lý do sửa điểm, không đưa vào thư được. Trả điểm về như cũ để soạn lại thư."
+                : comment.trim()
+                  ? undefined
+                  : "Ghi điều cần sửa vào ô ghi chú trước"
+            }
             onClick={() => decide.mutate({ status: "rejected", choice: "rewrite", comment: note })}
           >
             Soạn lại theo ghi chú

@@ -259,6 +259,9 @@ def test_a_corrected_score_reaches_the_prompt_of_the_next_cv(env: dict[str, Any]
     wrong = {"status": "rejected", "wrong_conclusion": True}
     assert decide(client, first, **wrong, choice="reject").status_code == 422  # no comment
     assert decide(client, first, **wrong, choice="new_slots", comment="x").status_code == 422
+    rewrite = {"status": "rejected", "choice": "rewrite", "comment": "Chỉ học qua khoá học"}
+    both = decide(client, first, **rewrite, scores={"ML": 1})
+    assert both.status_code == 422 and "changed scores" in both.text  # a reason is no email text
     r = decide(client, first, status="approved", scores={"ML": 1}, comment="Chỉ học qua khoá học")
     assert r.status_code == 200, r.text
     assert client.get(f"/applications/{first}").json()["example"] == {

@@ -56,6 +56,7 @@ class ScreeningState(TypedDict, total=False):
     examples: list[dict[str, Any]]  # reviewer-scored CVs the Matcher saw
     match: dict[str, Any]
     reviewer_scores: dict[str, int]  # every criterion, after the reviewer's changes
+    has_questions: bool  # for the interviewer (HA-41); absent in runs from before it
     bias: dict[str, Any]
     route: Route
 

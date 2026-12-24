@@ -348,8 +348,11 @@ def after_match(state: ScreeningState) -> Literal["scheduler", "writer_reject", 
 
 def after_scheduler(state: ScreeningState) -> Literal["questions", "writer_invite"]:
     """New slots for a candidate who already has questions: keep them, unless the reviewer
-    changed scores with this decision."""
-    invited = state.get("action_type") in ("send_invite", "confirm_slot")
+    changed scores with this decision. Without any (an older run, or a failed try), ask now."""
+    invited = state.get("has_questions") and state.get("action_type") in (
+        "send_invite",
+        "confirm_slot",
+    )
     rescored = bool((state.get("decision") or {}).get("scores"))
     return "writer_invite" if invited and not rescored else "questions"
 

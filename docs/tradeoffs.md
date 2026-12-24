@@ -278,6 +278,6 @@ Cái giá: điểm cao mà trích dẫn không nhắc kỹ năng đó, nhưng k�
 
 **Báo AI kết luận sai giờ kèm lựa chọn ngược lại.** Luồng mới bắt mọi lần từ chối thư phải nói bước tiếp theo, nên nút "AI kết luận sai" chuyển luôn thư mời sang từ chối hoặc ngược lại. Trước đây nút này kết thúc hồ sơ mà không có bước nào sau đó.
 
-**Sửa điểm chỉ trước khi thư đi.** Ở bước chọn giờ và thư xác nhận không còn sửa điểm được. Ghi chú để AI soạn lại thư không được lưu làm lý do của ví dụ chấm điểm, vì nó nói về lá thư.
+**Sửa điểm chỉ trước khi thư đi.** Ở bước chọn giờ và thư xác nhận không còn sửa điểm được. Không thể vừa sửa điểm vừa nhờ AI soạn lại thư: chỉ có một ô ghi chú, nên lý do chấm sẽ lọt vào thư gửi ứng viên.
 
-**Đổi khung giờ thì giữ câu hỏi phỏng vấn cũ**, trừ khi người duyệt vừa sửa điểm. Viết lại tốn một lượt gọi LLM và làm mất câu hỏi người phỏng vấn đã đọc.
+**Đổi khung giờ thì giữ câu hỏi phỏng vấn cũ**, trừ khi người duyệt vừa sửa điểm hoặc hồ sơ chưa có câu hỏi (hồ sơ cũ, hoặc lần trước AI trả lời lỗi). Viết lại tốn một lượt gọi LLM và làm mất câu hỏi người phỏng vấn đã đọc.

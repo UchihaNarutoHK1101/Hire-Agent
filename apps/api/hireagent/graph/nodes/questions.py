@@ -81,4 +81,4 @@ def questions_node(state: ScreeningState, deps: Deps, cfg: Settings = settings) 
         app_id,
         {"criteria": [q["criterion"] for q in questions]},
     )
-    return {}
+    return {"has_questions": bool(questions)}

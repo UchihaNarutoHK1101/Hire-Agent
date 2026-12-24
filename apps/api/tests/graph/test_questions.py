@@ -107,3 +107,15 @@ def test_new_slots_keep_the_questions_unless_scores_changed() -> None:
     resume(graph, "s", {"status": "approved", "reviewer": "kien"})
     assert resume(graph, "s", new_slots)["action_type"] == "send_invite"
     assert len(asked) == 2
+
+
+def test_new_slots_ask_again_when_there_are_no_questions_yet() -> None:
+    graph, deps, fake = make([5, 4, 4, 4])
+    answer = fake.answers["InterviewQuestions"]
+    # An older run or a bad answer: the candidate waits in the queue without questions.
+    fake.answers["InterviewQuestions"] = InterviewQuestions(questions=[])
+    start(graph, "cv-ai-01", "n")
+    assert not deps.store.rows["app-n:questions"]  # type: ignore[attr-defined]
+    fake.answers["InterviewQuestions"] = answer
+    resume(graph, "n", {"status": "rejected", "reviewer": "kien", "choice": "new_slots"})
+    assert deps.store.rows["app-n:questions"]  # type: ignore[attr-defined]
