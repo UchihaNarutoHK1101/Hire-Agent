@@ -14,7 +14,7 @@ from langchain_core.language_models import BaseChatModel
 
 from hireagent.guardrails.classifier import Classifier
 from hireagent.llm import UsageTracker
-from hireagent.schemas.email import EmailDraft, Slot
+from hireagent.schemas.email import EmailDraft, Slot, SlotTakenError
 from hireagent.services.embeddings import Embedder
 
 
@@ -50,7 +50,10 @@ class Calendar(Protocol):
 
 
 class Outbox(Protocol):
-    """Outbound actions. The real one calls MCP tools, which re-check approvals.status."""
+    """Outbound actions. The real one calls MCP tools, which re-check approvals.status.
+
+    Both are safe to repeat after a failure: a draft is sent once, and an application has one
+    interview. create_event raises SlotTakenError when someone else has the slot."""
 
     def send_email(self, draft_id: str, approval_id: str) -> str: ...
     def create_event(self, application_id: str, slot: Slot, approval_id: str) -> str: ...
@@ -179,6 +182,7 @@ class MemoryOutbox:
     """Records what would be sent. Refuses anything without an approval id."""
 
     sent: list[dict[str, Any]] = field(default_factory=list)
+    booked: dict[str, Slot] = field(default_factory=dict)  # by application
 
     def send_email(self, draft_id: str, approval_id: str) -> str:
         if not approval_id:
@@ -189,6 +193,13 @@ class MemoryOutbox:
     def create_event(self, application_id: str, slot: Slot, approval_id: str) -> str:
         if not approval_id:
             raise PermissionError("create_event needs an approved approval_id")
+        if any(
+            slot.start < b.end and b.start < slot.end
+            for app, b in self.booked.items()
+            if app != application_id
+        ):
+            raise SlotTakenError(slot.start.isoformat())
+        self.booked[application_id] = slot
         self.sent.append(
             {"type": "event", "application_id": application_id, "start": slot.start.isoformat()}
         )

@@ -1,7 +1,8 @@
 """Draft invite / reject emails (HA-19).
 
-The Writer never sees CV text, only the role, the candidate's first name and the slots,
-so an injected CV cannot steer what the email says. Drafts go to the approval queue.
+The Writer never sees CV text, only the role, the candidate's first name, the slots and what
+the reviewer asked to change, so an injected CV cannot steer what the email says. Drafts go to
+the approval queue.
 """
 
 from datetime import datetime
@@ -43,12 +44,16 @@ def write_email(
 ) -> dict[str, Any]:
     language = state.get("language", "vi")
     parsed = state.get("parsed") or {}
+    feedback = state.get("feedback")
     values = {
         "kind": kind,
         "language": language,
         "job_title": state.get("job_title", ""),
         "first_name": first_name(parsed.get("full_name"), language),
         "slots": format_slots(state.get("slots", []), language) if kind == "invite" else "none",
+        "situation": (kind == "invite" and state.get("situation")) or "none",
+        "feedback": feedback or "none",
+        "previous": state["draft"]["body"] if feedback else "none",
     }
     text = structured_call(
         "reason",
@@ -68,6 +73,9 @@ def write_email(
     )
     draft_id = deps.store.save_draft(state["application_id"], draft)
     deps.store.audit(
-        "agent:writer", f"draft_{kind}", state["application_id"], {"draft_id": draft_id}
+        "agent:writer",
+        f"draft_{kind}",
+        state["application_id"],
+        {"draft_id": draft_id, "feedback": None},
     )
-    return {"draft": draft.model_dump(), "draft_id": draft_id}
+    return {"draft": draft.model_dump(), "draft_id": draft_id, "feedback": None}

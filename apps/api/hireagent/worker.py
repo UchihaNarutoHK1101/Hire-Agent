@@ -82,26 +82,30 @@ def candidate_file(raw_file_url: str | None) -> Path:
     raise FileNotFoundError(raw_file_url)
 
 
-# A run that finishes always stops at an approval. One that stopped on an error (LLM timeout,
-# Ollama not running) is left in one of these stages and can be run again: either it never
-# reached an approval, or a reviewer decided a review_* approval and the steps after it
-# (parse, score, write the email) failed before the next approval. Runs past a send_*
-# approval are never retried here: dispatch talks to the calendar and mail.
-UNFINISHED = (ApplicationStage.NEW, ApplicationStage.PARSED, ApplicationStage.SCORED)
+# A run always stops at a pending approval until the application is scheduled or rejected.
+# One without a pending approval stopped on an error (LLM timeout, Ollama not running) and can
+# be run again from the node that failed. That is safe past an approved email too: the MCP
+# tools send a draft once and keep one interview per application.
+UNFINISHED = (
+    ApplicationStage.NEW,
+    ApplicationStage.PARSED,
+    ApplicationStage.SCORED,
+    ApplicationStage.SHORTLISTED,
+)
 
 
 def _unfinished_filter() -> Any:
     approvals = select(Approval.id).where(Approval.application_id == Application.id)
-    never_reached = ~approvals.exists()
-    review_left_hanging = (
-        approvals.where(
-            Approval.action_type.in_(("review_flagged", "review_score")),
-            Approval.status.in_((ApprovalStatus.APPROVED, ApprovalStatus.EDITED)),
+    waiting = approvals.where(Approval.status == ApprovalStatus.PENDING).exists()
+    # Flagged CVs dismissed before that moved them to "rejected": decided, nothing left to run.
+    only_dismissed = (
+        approvals.exists()
+        & ~approvals.where(
+            (Approval.action_type != "review_flagged")
+            | Approval.status.in_((ApprovalStatus.APPROVED, ApprovalStatus.EDITED))
         ).exists()
-        & ~approvals.where(Approval.status == ApprovalStatus.PENDING).exists()
-        & ~approvals.where(Approval.action_type.like("send_%")).exists()
     )
-    return Application.stage.in_(UNFINISHED) & (never_reached | review_left_hanging)
+    return Application.stage.in_(UNFINISHED) & ~waiting & ~only_dismissed
 
 
 def unfinished(session: Session, application_id: uuid.UUID) -> bool:

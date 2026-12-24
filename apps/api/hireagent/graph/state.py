@@ -6,7 +6,8 @@ Values are JSON-friendly so PostgresSaver can store them.
 from typing import Any, Literal, TypedDict
 
 Route = Literal["flagged", "shortlist", "review", "reject"]
-ActionType = Literal["review_flagged", "review_score", "send_invite", "send_reject"]
+ActionType = Literal["review_flagged", "review_score", "send_invite", "send_reject", "confirm_slot"]
+Choice = Literal["shortlist", "reject", "clear", "rewrite", "new_slots", "close"]
 
 
 class Decision(TypedDict, total=False):
@@ -15,11 +16,13 @@ class Decision(TypedDict, total=False):
     status: Literal["approved", "rejected", "edited"]
     reviewer: str
     comment: str
-    # For review_* actions: what the reviewer decided.
-    choice: Literal["shortlist", "reject", "clear"]
+    # For review_* actions: what the reviewer decided. For the others with status=rejected:
+    # what to do instead (see CHOICES in routers/approvals.py).
+    choice: Choice
     # For send_* actions with status=edited.
     subject: str
     body: str
+    # For confirm_slot: which of the offered slots the candidate picked.
     slot_index: int
 
 
@@ -42,6 +45,10 @@ class ScreeningState(TypedDict, total=False):
     route: Route
 
     slots: list[dict[str, Any]]
+    offered_slots: list[dict[str, Any]]  # every slot proposed so far, not proposed again
+    situation: str | None  # for the Writer: why the candidate gets another invitation
+    feedback: str | None  # for the Writer: what the reviewer wants changed in the last draft
+    notice: str | None  # for the reviewer: why this approval is back in the queue
     draft: dict[str, Any]
     draft_id: str
     approval_id: str
