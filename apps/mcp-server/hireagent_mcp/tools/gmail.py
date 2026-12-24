@@ -2,7 +2,8 @@
 
 `send_draft` checks two things in the database itself: the approval is approved for this
 application, and the draft's own status is approved. With the google backend it only
-creates a Gmail draft; a person presses Send in Gmail.
+creates a Gmail draft; a person presses Send in Gmail. A draft goes out once: sending it
+again returns the first result.
 """
 
 import uuid
@@ -13,7 +14,7 @@ from sqlalchemy import Connection, insert, select, update
 
 from hireagent_mcp.approvals import ApprovalError, require_approval
 from hireagent_mcp.audit import audit
-from hireagent_mcp.db import applications, candidates, email_drafts
+from hireagent_mcp.db import applications, audit_logs, candidates, email_drafts
 from hireagent_mcp.tools import ToolContext
 
 KINDS = ("invite", "reject", "follow_up")
@@ -43,7 +44,9 @@ def send_draft(
     conn: Connection, ctx: ToolContext, draft_id: str, approval_id: str
 ) -> dict[str, Any]:
     draft = (
-        conn.execute(select(email_drafts).where(email_drafts.c.id == uuid.UUID(draft_id)))
+        conn.execute(
+            select(email_drafts).where(email_drafts.c.id == uuid.UUID(draft_id)).with_for_update()
+        )
         .mappings()
         .first()
     )
@@ -53,6 +56,24 @@ def send_draft(
     approval = require_approval(conn, approval_id, application_id, ("send_invite", "send_reject"))
     if (approval.get("payload") or {}).get("draft_id") != draft_id:
         raise ApprovalError("approval was given for a different draft")
+    # The caller may have lost the answer to a send that worked, and ask again. The status
+    # alone cannot tell: with Google it stays "approved" after the Gmail draft is made.
+    sent = conn.execute(
+        select(audit_logs.c.output)
+        .where(audit_logs.c.action == "send_draft", audit_logs.c.entity_id == draft_id)
+        .limit(1)
+    ).scalar()
+    if sent:
+        conn.execute(
+            update(email_drafts)
+            .where(email_drafts.c.id == draft["id"])
+            .values(status=sent["status"])
+        )
+        return {
+            "draft_id": draft_id,
+            "external_id": sent["external_id"],
+            "status": sent["status"],
+        }
     if draft["status"] != "approved":
         raise ApprovalError(f"draft status is {draft['status']}, needs approved")
     to = conn.execute(
