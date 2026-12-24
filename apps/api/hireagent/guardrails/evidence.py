@@ -18,6 +18,17 @@ google iac infrastructure intelligence js llm lookup ml pipeline pivot prompt re
 schema styling toolkit ui vector vitals warehouse
 """
 _CONCEPTS = frozenset(_GENERAL.split())
+# A language level is in the rubric but is not a skill to look for: "IELTS 6.5" is above "B1".
+_LEVELS = frozenset({"a1", "a2", "b1", "b2", "c1", "c2"})
+# "IELTS 6.5" is full evidence for a language, however short, but only for a language.
+_LANGUAGE_RE = re.compile(
+    r"\b(?:english|japanese|korean|chinese|french|german|foreign language|ngoại ngữ"
+    r"|tiếng (?:anh|nhật|hàn|trung|pháp|đức))\b",
+    re.IGNORECASE,
+)
+_CERTIFICATE_RE = re.compile(
+    r"\b(?:ielts|toeic|toefl|vstep|jlpt|topik|hsk|delf|[abc][12])\b", re.IGNORECASE
+)
 _CLAUSE_RE = re.compile(
     r"[.;\n]+(?=\s|$)|\b(?:but|though|although|however|nhưng|tuy|mặc dù)\b", re.IGNORECASE
 )
@@ -52,7 +63,7 @@ def _skills_claimed(reasoning: str, skills: set[str]) -> set[str]:
     claimed: set[str] = set()
     for clause in _CLAUSE_RE.split(reasoning):
         if not _NEGATION_RE.search(clause):
-            claimed |= {w.lower() for w in words(clause)} & (skills - _CONCEPTS)
+            claimed |= {w.lower() for w in words(clause)} & (skills - _CONCEPTS - _LEVELS)
     return claimed
 
 
@@ -63,18 +74,20 @@ def evidence_warnings(
     cv_text: str,
     *,
     skills: set[str],
+    criterion: str = "",
     suspect_spans: Sequence[str] = (),
 ) -> list[EvidenceWarning]:
     """`quotes` are the verified ones; `skills` come from the rubric (keywords.skill_terms)."""
     out: list[EvidenceWarning] = []
     if score >= HIGH_SCORE:
-        if max((len(normalise(q)) for q in quotes), default=0) < MIN_QUOTE_CHARS:
+        certified = _LANGUAGE_RE.search(criterion) and any(map(_CERTIFICATE_RE.search, quotes))
+        longest = max((len(normalise(q)) for q in quotes), default=0)
+        if longest < MIN_QUOTE_CHARS and not certified:
             out.append("short_quote")
-        # The model quotes three passages at most, so one skill that is in the CV but not in a
-        # quote is normal. A mismatch: none of them is quoted, or one is not in the CV at all.
-        claimed = _skills_claimed(reasoning, skills)
-        quoted, cv = normalise(" | ".join(quotes)), normalise(cv_text)
-        if claimed and (not any(s in quoted for s in claimed) or any(s not in cv for s in claimed)):
+        # The model quotes three passages at most, so a skill that is in the CV but not in a quote
+        # is normal, even when it is the only one named (HA-42: 9 of 9 such marks were wrong).
+        cv = normalise(cv_text)
+        if any(s not in cv for s in _skills_claimed(reasoning, skills)):
             out.append("skill_not_quoted")
     if score > 0 and any(
         quote_in_text(q, span) or quote_in_text(span, q) for q in quotes for span in suspect_spans

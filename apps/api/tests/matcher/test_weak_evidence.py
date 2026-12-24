@@ -22,11 +22,11 @@ REST = "Built 12 REST endpoints with FastAPI and PostgreSQL."
         (4, ["Python, Docker"], "", ["short_quote"]),
         (3, ["Python, Docker"], "", []),
         (5, ["Python, Docker", REST], "", []),
-        # The reason names a skill none of the quotes shows, or one the CV does not have.
-        (4, ["Wrote pytest tests, coverage 85%"], "Expert in Docker.", ["skill_not_quoted"]),
+        # The reason names a skill the CV does not have.
         (4, [REST], "FastAPI and Kubernetes in production.", ["skill_not_quoted"]),
-        # Not a mismatch: another skill of the CV beside a quoted one, a skill said to be missing,
-        # a general word.
+        # Not a mismatch: a skill of the CV that no quote shows, one beside a quoted skill, a skill
+        # said to be missing, a general word.
+        (4, ["Wrote pytest tests, coverage 85%"], "Expert in Docker.", []),
         (4, [REST], "FastAPI in an internship, also Docker.", []),
         (4, [REST], "Real FastAPI work, but no Kubernetes.", []),
         (4, [REST], "Dùng FastAPI trong dự án thật. Chưa thấy Kubernetes.", []),
@@ -35,6 +35,21 @@ REST = "Built 12 REST endpoints with FastAPI and PostgreSQL."
 )
 def test_warnings(score: int, quotes: list[str], reasoning: str, expected: list[str]) -> None:
     assert evidence_warnings(score, quotes, reasoning, CV, skills=SKILLS) == expected
+
+
+@pytest.mark.parametrize(
+    ("criterion", "quote", "expected"),
+    [
+        ("Kỹ năng Tiếng Anh giao tiếp", "English (IELTS 6.5)", []),
+        ("English", "English (B2)", []),
+        ("English", "English (good)", ["short_quote"]),
+        ("Python", "English (IELTS 6.5)", ["short_quote"]),  # a certificate proves no other skill
+    ],
+)
+def test_language_certificate_is_enough(criterion: str, quote: str, expected: list[str]) -> None:
+    reason = "This is above the required B1."
+    got = evidence_warnings(4, [quote], reason, quote, skills={"b1"}, criterion=criterion)
+    assert got == expected
 
 
 def test_quote_from_a_suspect_passage() -> None:

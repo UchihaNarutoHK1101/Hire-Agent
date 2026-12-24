@@ -196,6 +196,7 @@ def match_cv(
             s.reasoning,
             anonymized_text,
             skills=skills,
+            criterion=s.criterion,
             suspect_spans=suspect_spans,
         )
     must = {c.name for c in rubric.criteria if c.must_have}
