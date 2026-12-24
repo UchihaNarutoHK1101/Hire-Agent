@@ -211,7 +211,7 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 
 **Trích dẫn ngắn.** Chỉ tính khi không có trích dẫn nào đủ 30 ký tự. Một trích dẫn dài kèm vài trích dẫn ngắn là bình thường.
 
-**Lý do nhắc kỹ năng không có trong trích dẫn.** Hẹp hơn câu chữ trong kế hoạch: đánh dấu khi không kỹ năng nào trong lý do được trích dẫn, hoặc có kỹ năng không hề có trong CV. Matcher chỉ trích tối đa 3 đoạn, nên kỹ năng có trong CV mà chưa được trích là chuyện thường. Chỉ xét điểm 4, 5 và tên kỹ năng lấy từ rubric, bỏ từ chung ("database", "API") và các câu nói ứng viên thiếu kỹ năng đó.
+**Lý do nhắc kỹ năng không có trong trích dẫn.** (HA-42 đã thu hẹp thêm, xem mục 2026-12-24.) Hẹp hơn câu chữ trong kế hoạch: đánh dấu khi không kỹ năng nào trong lý do được trích dẫn, hoặc có kỹ năng không hề có trong CV. Matcher chỉ trích tối đa 3 đoạn, nên kỹ năng có trong CV mà chưa được trích là chuyện thường. Chỉ xét điểm 4, 5 và tên kỹ năng lấy từ rubric, bỏ từ chung ("database", "API") và các câu nói ứng viên thiếu kỹ năng đó.
 
 **Đoạn nghi gian lận.** Lấy từ mọi tín hiệu của Guard, kể cả khi CV được cho qua hoặc người duyệt bỏ cờ. 30 CV sạch hiện không có tín hiệu nào (chỉ chạy rule).
 
@@ -236,3 +236,20 @@ Mỗi quyết định: ngày, bối cảnh, lựa chọn, lý do. Nguồn cho m�
 **Lưu ở `applications.interview_questions`**, không ở `interviews`: dòng `interviews` chỉ có sau khi người duyệt đồng ý và lịch được tạo.
 
 **Không chặn thư mời.** AI trả lời sai định dạng thì ghi audit `questions_failed` và đi tiếp.
+
+## 2026-12-24 · HA-42 Đo lại với `qwen3.5:9b`
+
+**HA-39 báo nhầm.** Trên 30 CV sạch chấm 3 lần, 78 tiêu chí được 4 hoặc 5 điểm, 15 tiêu chí bị đánh dấu. Đọc lại thì 14 trích dẫn đỡ được điểm. Nguyên nhân:
+- 9 lần, lý do nhắc một kỹ năng có trong CV nhưng không nằm trong trích dẫn, ví dụ nhắc "RAG" trong khi trích "bge-m3 + pgvector".
+- 5 lần, "B1" trong mô tả tiêu chí tiếng Anh bị coi là một kỹ năng, nên CV ghi "IELTS 6.5" bị đánh dấu.
+- 1 lần, lý do nhắc "Bash" còn CV ghi "shell scripting". Ca này còn tranh cãi: trích dẫn không cho thấy phần kiến thức mạng của tiêu chí.
+
+Đánh dấu nhầm ở tiêu chí bắt buộc kéo CV tốt từ shortlist về chờ duyệt (2/5 lần chấm đạt từ 3,5 trở lên) và làm thêm 1 CV đổi kết luận giữa các lần chấm. 
+
+Đã sửa: chỉ đánh dấu khi lý do nhắc một kỹ năng không hề có trong CV, không coi mức ngoại ngữ (A1 đến C2) là kỹ năng, và chấp nhận trích dẫn ngắn nếu đó là chứng chỉ cho tiêu chí ngoại ngữ. Tính lại trên cùng các lần chấm: còn 1/78 tiêu chí bị đánh dấu (ca "Bash" ở trên), 0/5 lần chấm bị kéo khỏi shortlist, 2/30 CV đổi kết luận. Luật được viết sau khi xem chính dữ liệu này nên con số lạc quan.
+
+Cái giá: điểm cao mà trích dẫn không nhắc kỹ năng đó, nhưng kỹ năng có ở chỗ khác trong CV, sẽ không bị đánh dấu nữa. Báo cáo trong `evals/reports/` chạy với luật cũ. Không có ca tấn công nào thành công trong lần đo này, nên chưa biết luật này bắt được gì.
+
+**HA-37 dùng ví dụ giả lập.** Ví dụ lấy từ điểm của chính AI, giữ nguyên hoặc hạ 1 điểm, vì chưa có lần sửa thật. Model đi theo hướng của ví dụ nhưng chỉ khoảng một phần ba đến một nửa mức hạ, và mỗi CV vẫn dao động nhiều. Tiêu chí không có trích dẫn hợp lệ tăng từ 7/216 lên 14/216, chênh lệch nhỏ và chỉ chạy 1 lần. Prompt dài nhất cùng câu trả lời là 5.204 token, vẫn dưới 8.192.
+
+**HA-38 không đo.** `target_fit` trong `data/labels/manifest.csv` là ý định của người viết CV mẫu, không phải nhãn, nên không dùng để kết luận.

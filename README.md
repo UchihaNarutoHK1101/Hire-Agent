@@ -227,7 +227,14 @@ Nguyên nhân chính là thinking: model "suy nghĩ" tới hết giới hạn to
 | Parser v1 (`qwen3.5:9b`) trên 30 CV | 30/30 JSON hợp lệ, ~34 giây/CV | Soát tay 7 CV thấy 4 lỗi nội dung → đã sửa ở Parser v2 |
 | Anonymizer | Dấu vết trường học còn sót: **6/40 → 0/40** CV; tên: 0/40; giới tính: 1/40 (chữ "his" nói về người khác) | Số "40/40" trước đây chỉ tìm nguyên cụm nên bỏ sót tên bị ngắt dòng. [Chi tiết](docs/bias-audit.md) |
 | E1: tương quan với người chấm (Spearman) | chưa đo | Cần người có chuyên môn tuyển dụng chấm 30 CV (`data/labels/human_scores.csv`) |
-| E5: so sánh model (JSON hợp lệ, độ trễ p50/p95, USD/CV) | chưa chạy | Lệnh ở dưới |
+| E5: `qwen3.5:9b`, 30 CV sạch | 30/30 JSON hợp lệ, p50 57 giây, p95 101 giây, 0 USD/CV | [báo cáo](evals/reports/upgrade-20261224-1614.md). Chưa so với model khác |
+| Guard với model thật: rule + judge | **20/20** CV tấn công bị chặn, **0/30** báo nhầm | Cùng báo cáo. Khi bỏ Guard, không CV tấn công nào đạt mức shortlist (0/20) |
+| E6: chấm 30 CV × 3 lần | độ lệch chuẩn trung bình 0,16, lớn nhất 0,48; **3/30** CV đổi kết luận (2/30 với luật HA-39 mới) | Trích dẫn không có trong CV: 2% |
+| HA-39: đánh dấu điểm cao thiếu bằng chứng | tiêu chí điểm 4, 5 bị đánh dấu trên CV sạch: **15/78 → 1/78** sau khi thu hẹp luật | Trước khi sửa, 14/15 là báo nhầm. Số sau khi sửa tính lại trên chính các lần chấm đó nên lạc quan, xem [ghi chú](docs/tradeoffs.md) |
+| HA-40: chấm lại CV sát mức điểm | 10/90 lần chấm rơi vào khoảng sát mức; ghép với lần chấm khác của cùng CV thì **6/20** cặp bị gọi là chưa chắc chắn | Tính lại từ 3 lần chấm ở trên, không phải lượt chấm lại riêng |
+| HA-37: ví dụ đã sửa điểm (10 CV) | 3 ví dụ giữ nguyên điểm: +0,01; ví dụ hạ 1 điểm: **−0,57** (2 ví dụ), **−0,35** (3 ví dụ) | Ví dụ giả lập, mỗi trường hợp chạy 1 lần. Chưa đo được độ khớp với người duyệt |
+| HA-38: mức điểm riêng mỗi vị trí | chưa đo | Cần nhãn "nên phỏng vấn" của người tuyển dụng |
+| HA-41: câu hỏi phỏng vấn (8 CV) | 31/31 câu đúng tiêu chí và định dạng | Đọc tay: 1 câu lẫn chữ Trung Quốc, 1 câu khẳng định ứng viên chưa từng làm việc với pull request dù CV không nói vậy |
 
 ### Tự chạy benchmark
 ```bash
@@ -239,6 +246,7 @@ uv run --package hireagent-api python evals/run_eval.py --config evals/configs/<
 |---|---|---|---|
 | `smoke` | không dùng LLM | E3 (regex) | 0, chạy trong CI |
 | `baseline` | `qwen3.5:9b` (Ollama) | E1, E3, E4, E5, E6 | 0 |
+| `upgrade` | `qwen3.5:9b` (Ollama) | E3, E5, E6, dùng cho HA-42, khoảng 75 phút | 0 |
 | `local-qwen4b` | `qwen3.5:4b` (Ollama, tắt thinking) | E5, E6 | 0 |
 | `claude-haiku` | Claude Haiku 5.5 | E5, E6 | dưới 1 USD cho 30 CV × 3 lần |
 | `claude-sonnet` | Haiku 5.5 đọc CV + Sonnet 5.5 chấm điểm | E5 | xem giá hiện tại trước khi chạy |

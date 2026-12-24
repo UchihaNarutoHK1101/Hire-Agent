@@ -11,12 +11,12 @@ Xong HA-01 đến HA-33, trừ: HA-09 (chấm tay, hoãn tới khi có người 
 | Task nâng cấp | Trạng thái |
 |---|---|
 | HA-36 Bắt chữ ẩn | xong (chưa chạy bộ ResumeShield) |
-| HA-37 Học từ lần sửa điểm | xong (chưa đo với model thật) |
+| HA-37 Học từ lần sửa điểm | xong (đã thử với ví dụ giả lập, chưa đo độ khớp với người duyệt) |
 | HA-38 Mức điểm riêng mỗi vị trí | xong (chưa có số đo từ nhãn thật) |
-| HA-39 Đánh dấu điểm cao thiếu bằng chứng | xong (chưa đo với model thật) |
-| HA-40 Chấm lại CV sát mức điểm | xong (chưa đo với model thật) |
-| HA-41 Gợi ý câu hỏi phỏng vấn | xong (chưa chạy với model thật) |
-| HA-42 | chưa làm |
+| HA-39 Đánh dấu điểm cao thiếu bằng chứng | xong (đã thu hẹp luật ở HA-42 vì báo nhầm nhiều) |
+| HA-40 Chấm lại CV sát mức điểm | xong |
+| HA-41 Gợi ý câu hỏi phỏng vấn | xong |
+| HA-42 Đo lại với model thật | đã đo HA-36, HA-37, HA-39, HA-40, HA-41; HA-38 chờ nhãn |
 
 ## Lệnh
 - `make install` — `uv sync --all-packages` + `pnpm install` trong `apps/web`
